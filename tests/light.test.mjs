@@ -27,6 +27,20 @@ test('underwater uses an overhead blue-green key and restrained cool fill', () =
   }
 });
 
+test('dusk sits between golden and night with a cool violet-blue fill and warm pink-orange key and rim', () => {
+  const [keyColor, keyIntensity, direction, skyColor, , fillIntensity, rimColor] = LIGHTS.dusk;
+  const channels = (color) => [(color >> 16) & 255, (color >> 8) & 255, color & 255];
+  assert.ok(keyIntensity < LIGHTS.golden[1] && keyIntensity > LIGHTS.night[1]);
+  assert.ok(fillIntensity <= LIGHTS.golden[5] && fillIntensity >= LIGHTS.night[5]);
+  assert.ok(direction[1] < LIGHTS.golden[2][1], 'low key angle');
+  const [kr, kg, kb] = channels(keyColor);
+  assert.ok(kr > kg && kr > kb, 'warm pink-orange key');
+  const [rr, rg, rb] = channels(rimColor);
+  assert.ok(rr > rg && rr > rb, 'warm pink-orange rim');
+  const [sr, sg, sb] = channels(skyColor);
+  assert.ok(sb > sr && sb > sg, 'cool violet-blue sky fill');
+});
+
 test('a misspelt --light stops before rendering and lists the names it knows', () => {
   const out = path.join(tmp, 'typo');
   assert.throws(() => run('--still', '0', '--light', 'goldn', '--out', out), (e) => {

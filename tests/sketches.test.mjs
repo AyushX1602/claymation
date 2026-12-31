@@ -2,6 +2,59 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SKETCHES } from '../site/draw/sketches.js';
 
+test('the butterfly has a closed body, two attached lobed wings and two antennae', () => {
+  const butterflies = SKETCHES.filter(({ name }) => name === 'a butterfly');
+  assert.equal(butterflies.length, 1, 'Draw one for me offers one butterfly');
+  const [body, left, right, ...antennae] = butterflies[0].lines;
+  assert.deepEqual(body[0], body.at(-1));
+  assert.equal(Math.max(...body.map(([, y]) => y)), 97, 'the body reaches the table');
+  for (const line of [left, right, ...antennae]) {
+    assert.ok(body.some(([x, y]) => x === line[0][0] && y === line[0][1]), 'each line starts on the body');
+  }
+  for (const [wing, side] of [[left, -1], [right, 1]]) {
+    assert.deepEqual(wing[0], wing.at(-1), 'each wing is a filled outline');
+    assert.ok(wing.every(([x]) => (x - 50) * side > 0), 'wings stay on opposite sides');
+    assert.ok(wing.some(([x, y]) => (x - 50) * side > 35 && y < 50), 'a broad upper lobe');
+    assert.ok(wing.some(([x, y]) => (x - 50) * side > 30 && y > 70), 'a broad lower lobe');
+    assert.ok(wing.some(([x, y]) => (x - 50) * side < 30 && y > 55 && y < 65), 'a notch between the lobes');
+  }
+  assert.equal(antennae.length, 2);
+  for (const antenna of antennae) {
+    assert.ok(antenna.at(-1)[1] < Math.min(...body.map(([, y]) => y)), 'antennae reach above the head');
+    assert.notDeepEqual(antenna[0], antenna.at(-1), 'antennae stay open');
+  }
+  for (const [x, y] of butterflies[0].lines.flat()) assert.ok(x >= 0 && x <= 100 && y >= 0 && y <= 100);
+});
+
+test('the crab has a closed round shell, two attached claws and six splayed legs', () => {
+  const crabs = SKETCHES.filter(({ name }) => name === 'a crab');
+  assert.equal(crabs.length, 1, 'Draw one for me offers one crab');
+  const [shell, ...limbs] = crabs[0].lines;
+  assert.deepEqual(shell[0], shell.at(-1));
+  const xs = shell.map(([x]) => x), ys = shell.map(([, y]) => y);
+  const width = Math.max(...xs) - Math.min(...xs), height = Math.max(...ys) - Math.min(...ys);
+  assert.ok(width / height > 0.8 && width / height < 1.6, 'the shell is round');
+  assert.equal(limbs.length, 8);
+  for (const limb of limbs) {
+    assert.ok(shell.some(([x, y]) => x === limb[0][0] && y === limb[0][1]), 'each claw and leg starts on the shell');
+    assert.notDeepEqual(limb[0], limb.at(-1), 'limbs stay open lines');
+  }
+  const claws = limbs.slice(0, 2), legs = limbs.slice(2);
+  for (const [side, claw] of claws.entries()) {
+    assert.ok(claw.length >= 6, 'each claw has a pincer outline');
+    assert.ok(Math.min(...claw.map(([, y]) => y)) < Math.min(...ys), 'claws rise above the shell');
+    assert.ok(claw.every(([x]) => side === 0 ? x < 50 : x > 50), 'a claw on each side');
+  }
+  for (const [side, group] of [legs.slice(0, 3), legs.slice(3)].entries()) {
+    for (const leg of group) {
+      assert.ok(side === 0 ? leg.at(-1)[0] < Math.min(...xs) : leg.at(-1)[0] > Math.max(...xs), 'legs splay outside the shell');
+      assert.ok(leg.at(-1)[1] > leg[0][1], 'legs point down');
+    }
+    assert.equal(group.at(-1).at(-1)[1], 97, 'a foot on each side reaches the table');
+  }
+  for (const [x, y] of crabs[0].lines.flat()) assert.ok(Number.isFinite(x) && Number.isFinite(y) && x >= 0 && x <= 100 && y >= 0 && y <= 100);
+});
+
 test('the penguin has a closed body, two attached flippers and two feet on the table', () => {
   const penguin = SKETCHES.find(({ name }) => name === 'a penguin');
   assert.ok(penguin, 'Draw one for me offers a penguin');

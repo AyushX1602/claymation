@@ -57,6 +57,7 @@
           nl: ['Iemand heeft dit voor je gemaakt.', 'Een ogenblik, het wordt in klei opgebouwd.'], vi: ['Có người đã làm cái này cho bạn.', 'Chờ chút nhé, nó đang được dựng bằng đất sét.'], tr: ['Bunu biri senin için yaptı.', 'Bir dakika, kille hazırlanıyor.'],
           hi: ['किसी ने यह आपके लिए बनाया है।', 'एक पल, इसे मिट्टी में तैयार किया जा रहा है।'], ru: ['Кто-то сделал это для тебя.', 'Секунду, это собирается из глины.'], pl: ['Ktoś zrobił to dla ciebie.', 'Chwilkę, to jest lepione z gliny.'],
           el: ['Κάποιος το έφτιαξε αυτό για σένα.', 'Μια στιγμή, το στήνουμε σε πλαστελίνη.'],
+          sv: ['Någon har gjort det här åt dig.', 'Vänta lite, vi gör det klart i lera.'],
         };
         const lang = navigator.language.slice(0, 2); window.gift = SAY[lang] ?? ['Somebody made this for you.', 'One moment. It is being set up in clay.'];
         document.documentElement.classList.add('gift'); const [h, p] = [document.querySelector('.say h1'), document.querySelector('#what')]; [h.textContent, p.textContent] = window.gift; if (SAY[lang]) h.lang = p.lang = lang;

@@ -44,6 +44,7 @@ Pick the backdrop colour from the subject's world, desaturated: a pale sky blue 
 | `studio` | neutral, warm key from the front left, cool rim | characters, products, anything on a plain sweep |
 | `morning` | soft warm key, cool blue fill | outdoor days, gardens, ponds |
 | `golden` | low, orange key from the right, long shadows | evenings, cosy scenes, nostalgia |
+| `dusk` | low warm pink-orange key and rim, cool violet-blue fill | twilight, outdoor transitions between golden hour and night |
 | `overcast` | flat, soft, shadowless | calm, diagrammatic, small icons |
 | `rainy` | cool, soft, low contrast, slightly dim | wet days, grey skies, melancholy scenes. Pair with a blue-grey backdrop |
 | `underwater` | soft blue-green key straight above, dim cool fill, gentle contrast | fish and whale scenes. Pair with a deep blue-green backdrop |
