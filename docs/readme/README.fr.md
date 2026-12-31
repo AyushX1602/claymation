@@ -1,10 +1,10 @@
-<h1 align="center"><a href="https://fournarin.github.io/claymation/"><img src="gallery/title.webp" width="640" alt="claymation"></a></h1>
+<h1 align="center"><a href="https://fournarin.github.io/claymation/"><img src="../../gallery/title.webp" width="640" alt="claymation"></a></h1>
 
-<p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a> · <a href="README.de.md">Deutsch</a> · <b>Français</b> · <a href="README.pt-BR.md">Português</a></p>
+<p align="center"><a href="../../README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a> · <a href="README.de.md">Deutsch</a> · <b>Français</b> · <a href="README.pt-BR.md">Português</a></p>
 
 <p align="center"><b>Un kit de pâte à modeler pour three.js et ton agent de codage.</b><br>Dessine quelque chose et ça prend vie. Décris une scène et elle devient un film.</p>
 
-<p align="center"><a href="https://fournarin.github.io/claymation/"><img src="gallery/draw.webp" width="960" alt="Un chat en pâte à modeler rouge sur du papier. Un doigt dessine un cercle bleu à côté, qui gonfle, ouvre les yeux et se retrouve avec des jambes et des bras"></a></p>
+<p align="center"><a href="https://fournarin.github.io/claymation/"><img src="../../gallery/draw.webp" width="960" alt="Un chat en pâte à modeler rouge sur du papier. Un doigt dessine un cercle bleu à côté, qui gonfle, ouvre les yeux et se retrouve avec des jambes et des bras"></a></p>
 
 <p align="center"><a href="https://fournarin.github.io/claymation/"><b>Dessine le tien dans le navigateur</b></a><br>Rien à installer, rien n'est envoyé, et ça marche sur téléphone : tu peux le mettre entre les mains d'un enfant. Ajoute des yeux, un chapeau ou une moustache en pâte à modeler, place ta créature dans une mare de pâte, sur une île flottante ou à côté de tes propres mots, puis garde le film ou envoie-le sous forme de lien. Ensuite <a href="https://github.com/fournarin/claymation/discussions/32">montre-nous ce que tu as obtenu</a>, même les ratés.</p>
 
@@ -24,12 +24,12 @@ L'agent regarde des images fixes de son propre travail et corrige ce qui ne va p
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="gallery/breakfast.webp" width="100%" alt=""></td>
-<td width="50%" valign="top"><img src="gallery/balloon-hill.webp" width="100%" alt=""></td>
+<td width="50%" valign="top"><img src="../../gallery/breakfast.webp" width="100%" alt=""></td>
+<td width="50%" valign="top"><img src="../../gallery/balloon-hill.webp" width="100%" alt=""></td>
 </tr>
 <tr>
-<td valign="top"><img src="gallery/pad-hop.webp" width="100%" alt=""></td>
-<td valign="top"><img src="gallery/clay-letters.webp" width="100%" alt=""></td>
+<td valign="top"><img src="../../gallery/pad-hop.webp" width="100%" alt=""></td>
+<td valign="top"><img src="../../gallery/clay-letters.webp" width="100%" alt=""></td>
 </tr>
 </table>
 
@@ -42,7 +42,7 @@ npm install claymation three@0.162.0
 npx claymation bunny.js --mp4      # --webp, --gif, --still 0.5 --size 4k, --glb
 ```
 
-Le code d'exemple complet est dans la <a href="README.md#without-an-agent">version anglaise</a>. Pour les pages web, React, Vue et Svelte, voir <a href="docs/library.md">docs/library.md</a> (en anglais).
+Le code d'exemple complet est dans la <a href="../../README.md#without-an-agent">version anglaise</a>. Pour les pages web, React, Vue et Svelte, voir <a href="../library.md">docs/library.md</a> (en anglais).
 
 ## Limites
 
@@ -50,8 +50,8 @@ Ton agent réalise ses films sans navigateur ni écran, et three.js 0.162 est la
 
 ## Viens aider
 
-Une scène, un jeu, une nouvelle astuce pour le kit : lance-toi, pas besoin de demander avant, envoie simplement une pull request. Une fois fusionnée, tu apparaîtras aussi sur la photo en créature de pâte à modeler. Pour commencer petit, regarde les <a href="https://github.com/fournarin/claymation/labels/good%20first%20issue">good first issues</a> et lis <a href="CONTRIBUTING.md">CONTRIBUTING.md</a> (en anglais). Pour une question, <a href="https://github.com/fournarin/claymation/discussions">demande ici</a>.
+Une scène, un jeu, une nouvelle astuce pour le kit : lance-toi, pas besoin de demander avant, envoie simplement une pull request. Une fois fusionnée, tu apparaîtras aussi sur la photo en créature de pâte à modeler. Pour commencer petit, regarde les <a href="https://github.com/fournarin/claymation/labels/good%20first%20issue">good first issues</a> et lis <a href="../../CONTRIBUTING.md">CONTRIBUTING.md</a> (en anglais). Pour une question, <a href="https://github.com/fournarin/claymation/discussions">demande ici</a>.
 
-<p align="center"><img src="gallery/people/everyone.webp" width="830" alt=""></p>
+<p align="center"><img src="../../gallery/people/everyone.webp" width="830" alt=""></p>
 
-La <a href="README.md">version anglaise</a> fait référence. Si quelque chose sonne bizarre, corrige-le. <a href="LICENSE">Licence MIT</a>.
+La <a href="../../README.md">version anglaise</a> fait référence. Si quelque chose sonne bizarre, corrige-le. <a href="../../LICENSE">Licence MIT</a>.

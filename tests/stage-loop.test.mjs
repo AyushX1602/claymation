@@ -54,3 +54,26 @@ test('overriding one lens or set option keeps the scene\'s others', async () => 
   const off = await createStage(mod, { renderer, width: 64, height: 36, headless: true, overrides: { lens: false } });
   assert.equal(off.lens, null);
 });
+
+test('a scene gets the stickers with the rest of the kit, as docs/library.md shows them', async () => {
+  let put = 0;
+  const stage = await createStage({ meta: { lens: false }, build({ kit, scene }) {
+    const d = kit.doodle([{ points: [[0, 0], [0.5, 1.2], [1, 0], [0, 0]], color: 0xdb3f28 }], { seed: 3 });
+    assert.ok('glasses' in kit.STICKERS);
+    d.stick({ sticker: 'glasses', ...kit.fitting(d, 'glasses') });
+    kit.spelling(d, [...'MIA']).forEach((at, i) => d.stick({ sticker: 'MIA'[i], ...at }));
+    put = d.stuck.length; scene.add(d.group);
+  } }, { renderer, width: 64, height: 36, headless: true });
+  assert.equal(put, 4);
+  stage.shoot(0); stage.dispose();
+});
+
+test('dispose() gives back everything the scene, its shadows and its lens held', async () => {
+  const before = { ...renderer.info.memory };
+  const stage = await createStage({ build({ kit, scene }) { scene.add(kit.piece(kit.sd.sphere(0, 0.4, 0, 0.4), [-0.5, -0.1, -0.5, 0.5, 0.9, 0.5], 0xd8453b)); } }, { renderer, width: 64, height: 36, headless: true });
+  stage.shoot(0);
+  assert.ok(renderer.info.memory.geometries > before.geometries && renderer.info.memory.textures > before.textures);
+  stage.dispose();
+  assert.ok(renderer.info.memory.textures <= before.textures, `${renderer.info.memory.textures} textures, ${before.textures} before`);
+  assert.ok(renderer.info.memory.geometries <= before.geometries, `${renderer.info.memory.geometries} geometries, ${before.geometries} before`);
+});

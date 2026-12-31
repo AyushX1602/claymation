@@ -23,7 +23,7 @@ export async function studio(scene, { width, height, label }) {
     play() { pause(); let f = 0; const n = Math.round(stage.meta.seconds * stage.meta.fps); timer = setInterval(() => { if (!document.hidden) stage.shoot((f++ % n) / stage.meta.fps); }, 1000 / stage.meta.fps); },
     picture: () => { still(); return new Promise((r, no) => canvas.toBlob((b) => (b ? r(b) : no(new Error('The picture did not come out. Try again.'))), 'image/png')); },
     film: (onProgress) => film(canvas, stage, onProgress),
-    done() { pause(); stage.scene.traverse((o) => { o.geometry?.dispose(); o.material?.dispose?.(); }); renderer.dispose(); renderer.forceContextLoss(); },
+    done() { pause(); stage.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
   };
 }
 

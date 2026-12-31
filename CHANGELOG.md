@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- `mountStage()` rests while its canvas is off screen and carries on when it is back, as the README said it did. A canvas that is in no page plays on.
+- The README in other languages moved to `docs/readme/`, because npm showed the Chinese one on the package's page.
+
+### Fixed
+- `dispose()` of a mounted stage gives back its shapes, materials, pictures, shadows and lens, and the WebGL context of a canvas that has left the page. Opening and closing a scene about 16 times used to make the browser drop the oldest one. `createStage()` has a `dispose()` too.
+- `kit.fitting()`, `kit.spelling()` and `kit.STICKERS` work inside a scene, as the docs show them.
+- The Svelte example in the docs had a sentence in the middle of its code.
+
 ## 1.8.0 (2026-12-31)
 
 ### Added

@@ -252,37 +252,6 @@ function createResolvePass(W, H, RW, RH, ss, clear) {
   };
 }
 
-function disposeStage(st) {
-  if (!st) return;
-  const geos = new Set(), mats = new Set(), texs = new Set(), rts = new Set(), lights = new Set(), inst = [];
-  if (st.scene?.background?.isTexture) texs.add(st.scene.background);
-  if (st.scene?.environment?.isTexture) texs.add(st.scene.environment);
-  st.scene?.traverse((o) => {
-    if (o.geometry) geos.add(o.geometry);
-    if (o.material) {
-      if (Array.isArray(o.material)) { for (const m of o.material) if (m) mats.add(m); }
-      else mats.add(o.material);
-    }
-    if (o.isInstancedMesh) inst.push(o);
-    if (o.isLight) {
-      if (o.shadow?.map) rts.add(o.shadow.map);
-      if (o.shadow?.mapPass) rts.add(o.shadow.mapPass);
-      lights.add(o);
-    }
-  });
-  for (const m of mats) {
-    for (const v of Object.values(m)) if (v?.isTexture) texs.add(v);
-    if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u?.value?.isTexture) texs.add(u.value);
-  }
-  for (const o of inst) { try { o.dispose(); } catch {} }
-  for (const rt of rts) { try { rt.dispose(); } catch {} }
-  for (const t of texs) { try { t.dispose(); } catch {} }
-  for (const g of geos) { try { g.dispose(); } catch {} }
-  for (const m of mats) { try { m.dispose(); } catch {} }
-  for (const l of lights) { try { l.dispose?.(); } catch {} }
-  try { st.lens?.composer?.dispose?.(); } catch {}
-}
-
 // Persistent warm still renderer (--serve): keeps Node, Three.js, WebGL2 context, compiled shader programs,
 // WASM SIMD128 worker pool, and pure-AST geometry cache hot across requests (JSON lines on stdin -> stdout).
 if (serveMode) {
@@ -348,7 +317,7 @@ if (serveMode) {
     serveClosed = true;
     globalThis.cancelAnimationFrame ??= () => {};
     try {
-      disposeStage(lastStage); lastStage = null;
+      lastStage?.dispose(); lastStage = null;
       resolver?.dispose(); resolver = null; resolverKey = '';
       killWasmPool(undefined, true);
       renderer.dispose();
@@ -464,7 +433,7 @@ if (serveMode) {
         renderer.render(activeRes.scene, activeRes.cam);
       }
       const prev = lastStage; lastStage = stage; stage = null;
-      disposeStage(prev);
+      prev?.dispose();
       const tShoot1 = performance.now();
 
       const needBytes = W * H * 4;
@@ -498,7 +467,7 @@ if (serveMode) {
       await writeStdout(JSON.stringify({ ok: false, error: err?.message || String(err) }) + '\n');
     } finally {
       renderer.setRenderTarget(null);
-      disposeStage(stage);
+      stage?.dispose();
     }
   };
   const pendingLines = [];
@@ -657,7 +626,7 @@ function cleanupGL() {
   try {
     killWasmPool(undefined, true);
     resolvePass?.dispose();
-    disposeStage(stage);
+    stage?.dispose();
     renderer?.dispose();
     gl.getExtension('WEBGL_lose_context')?.loseContext();
   } catch {}
@@ -959,12 +928,12 @@ if (still != null) {
         }
         const prevStage = stage;
         stage = nextStage; nextStage = null; gpuFlip = nextGpuFlip;
-        disposeStage(prevStage);
+        prevStage?.dispose();
         console.log(`watch ${out}${useCrop ? '-crop' : ''}.png in ${(performance.now() - tw0).toFixed(0)} ms`);
       } catch (e) {
         console.error(`watch error: ${e?.message || e}`);
       } finally {
-        disposeStage(nextStage);
+        nextStage?.dispose();
         busy = false;
         if (dirty) { dirty = false; rerun(); }
       }

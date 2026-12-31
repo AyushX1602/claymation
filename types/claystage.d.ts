@@ -62,6 +62,8 @@ export interface Stage {
   step(dt: number): boolean;
   redraw(): void;
   resize(width: number, height: number): void;
+  /** Give back what the scene and its lens hold on the graphics card. The renderer is yours, and stays. */
+  dispose(): void;
 }
 export declare const DEFAULT_META: Required<Pick<SceneMeta, 'size' | 'fps' | 'seconds' | 'loop' | 'light' | 'set' | 'lens'>>;
 export declare function createStage(mod: SceneModule, options: {

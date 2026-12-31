@@ -1,6 +1,6 @@
 <h1 align="center"><a href="https://fournarin.github.io/claymation/"><img src="gallery/title.webp" width="640" alt="claymation"></a></h1>
 
-<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.pt-BR.md">Português</a></p>
+<p align="center"><a href="docs/readme/README.zh-CN.md">简体中文</a> · <a href="docs/readme/README.ja.md">日本語</a> · <a href="docs/readme/README.ko.md">한국어</a> · <a href="docs/readme/README.es.md">Español</a> · <a href="docs/readme/README.de.md">Deutsch</a> · <a href="docs/readme/README.fr.md">Français</a> · <a href="docs/readme/README.pt-BR.md">Português</a></p>
 
 <p align="center"><b>A clay kit for three.js and your coding agent.</b><br>Draw something and it comes alive. Describe a scene and it becomes a film.</p>
 
@@ -125,11 +125,10 @@ npx claymation bunny.js --mp4      # or --webp, --gif, --still 0.5 --size 4k, --
 
 The command line needs three.js 0.162. In a page of your own, newer releases work too.
 
-From a clone of this repo, `--watch` draws the still again every time you save. It comes to npm with the next release.
+While you work on a scene, `--watch` draws the still again every time you save:
 
 ```bash
-npm run setup      # once
-node skills/claymation/scripts/render.mjs bunny.js --still 0.5 --watch
+npx claymation bunny.js --still 0.5 --watch
 ```
 
 npm 12 skips the install scripts of packages you haven't approved, so `gl` is left unbuilt and the render stops with "Could not locate the bindings file". Approve it once and build it:

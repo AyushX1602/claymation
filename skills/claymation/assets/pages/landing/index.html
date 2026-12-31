@@ -100,17 +100,16 @@
     // clear: the paper behind the set is left out, so the island floats on whatever colour the page is.
     const stage = await mountStage({ scene: '../../scenes/balloon-hill.js', canvas, clear: true, params: new URLSearchParams(location.search) });
     canvas.parentElement.classList.add('live');
-    // Play only while the hero is on screen, and only if nobody asked for stillness: people who set reduced motion
-    // start on a still frame, and anyone can stop or start it with the button.
+    // The stage rests by itself while the hero is off screen. People who set reduced motion start on a still frame, and
+    // anyone can stop or start it with the button.
     const button = document.getElementById('toggle');
-    let wanted = !matchMedia('(prefers-reduced-motion: reduce)').matches, seen = true;
+    let wanted = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     const apply = () => {
-      (wanted && seen) ? stage.play() : stage.pause();
+      wanted ? stage.play() : stage.pause();
       button.textContent = wanted ? '❚❚' : '▶';
       button.setAttribute('aria-label', wanted ? 'Pause the animation' : 'Play the animation');
     };
     button.onclick = () => { wanted = !wanted; apply(); };
-    new IntersectionObserver(([e]) => { seen = e.isIntersecting; apply(); }).observe(canvas);
     apply();
   </script>
 </body>

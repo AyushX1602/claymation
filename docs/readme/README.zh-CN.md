@@ -1,10 +1,10 @@
-<h1 align="center"><a href="https://fournarin.github.io/claymation/"><img src="gallery/title.webp" width="640" alt="claymation"></a></h1>
+<h1 align="center"><a href="https://fournarin.github.io/claymation/"><img src="../../gallery/title.webp" width="640" alt="claymation"></a></h1>
 
-<p align="center"><a href="README.md">English</a> · <b>简体中文</b> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.pt-BR.md">Português</a></p>
+<p align="center"><a href="../../README.md">English</a> · <b>简体中文</b> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.pt-BR.md">Português</a></p>
 
 <p align="center"><b>给 three.js 和你的编程助手用的黏土工具包。</b><br>画个东西，它就活过来。描述一个场景，它就变成一部短片。</p>
 
-<p align="center"><a href="https://fournarin.github.io/claymation/"><img src="gallery/draw.webp" width="960" alt="纸上的红色黏土猫，手指画出的蓝色圆圈鼓成黏土，睁开眼睛，长出手脚"></a></p>
+<p align="center"><a href="https://fournarin.github.io/claymation/"><img src="../../gallery/draw.webp" width="960" alt="纸上的红色黏土猫，手指画出的蓝色圆圈鼓成黏土，睁开眼睛，长出手脚"></a></p>
 
 <p align="center"><a href="https://fournarin.github.io/claymation/"><b>在浏览器里自己画一个</b></a><br>不用安装，不上传任何东西，手机上也能玩，可以直接递给孩子。给它贴上黏土眼睛、帽子或胡子，放进黏土池塘、浮空小岛或你写的字旁边，然后把影片存下来，或者用链接发给别人。做出来的东西欢迎<a href="https://github.com/fournarin/claymation/discussions/32">发给我们看看</a>，丑的也欢迎。</p>
 
@@ -24,12 +24,12 @@ npx skills add fournarin/claymation
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="gallery/breakfast.webp" width="100%" alt=""></td>
-<td width="50%" valign="top"><img src="gallery/balloon-hill.webp" width="100%" alt=""></td>
+<td width="50%" valign="top"><img src="../../gallery/breakfast.webp" width="100%" alt=""></td>
+<td width="50%" valign="top"><img src="../../gallery/balloon-hill.webp" width="100%" alt=""></td>
 </tr>
 <tr>
-<td valign="top"><img src="gallery/pad-hop.webp" width="100%" alt=""></td>
-<td valign="top"><img src="gallery/clay-letters.webp" width="100%" alt=""></td>
+<td valign="top"><img src="../../gallery/pad-hop.webp" width="100%" alt=""></td>
+<td valign="top"><img src="../../gallery/clay-letters.webp" width="100%" alt=""></td>
 </tr>
 </table>
 
@@ -42,7 +42,7 @@ npm install claymation three@0.162.0
 npx claymation bunny.js --mp4      # --webp, --gif, --still 0.5 --size 4k, --glb
 ```
 
-完整的示例代码见<a href="README.md#without-an-agent">英文版</a>。在网页、React、Vue、Svelte 里使用，见 <a href="docs/library.md">docs/library.md</a>（英文）。
+完整的示例代码见<a href="../../README.md#without-an-agent">英文版</a>。在网页、React、Vue、Svelte 里使用，见 <a href="../library.md">docs/library.md</a>（英文）。
 
 ## 局限
 
@@ -50,8 +50,8 @@ npx claymation bunny.js --mp4      # --webp, --gif, --still 0.5 --size 4k, --glb
 
 ## 一起来做
 
-场景、游戏、工具包的新花样，想做什么都可以，不用先问，直接提 pull request。合并后，你也会以黏土小人的形象出现在合照里。想从小处开始，可以看 <a href="https://github.com/fournarin/claymation/labels/good%20first%20issue">good first issue</a>，做法见 <a href="CONTRIBUTING.md">CONTRIBUTING.md</a>（英文）。有问题<a href="https://github.com/fournarin/claymation/discussions">在这里问</a>。
+场景、游戏、工具包的新花样，想做什么都可以，不用先问，直接提 pull request。合并后，你也会以黏土小人的形象出现在合照里。想从小处开始，可以看 <a href="https://github.com/fournarin/claymation/labels/good%20first%20issue">good first issue</a>，做法见 <a href="../../CONTRIBUTING.md">CONTRIBUTING.md</a>（英文）。有问题<a href="https://github.com/fournarin/claymation/discussions">在这里问</a>。
 
-<p align="center"><img src="gallery/people/everyone.webp" width="830" alt=""></p>
+<p align="center"><img src="../../gallery/people/everyone.webp" width="830" alt=""></p>
 
-内容以<a href="README.md">英文版 README</a> 为准，发现翻译不自然的地方欢迎修改。<a href="LICENSE">MIT 许可证</a>。
+内容以<a href="../../README.md">英文版 README</a> 为准，发现翻译不自然的地方欢迎修改。<a href="../../LICENSE">MIT 许可证</a>。
