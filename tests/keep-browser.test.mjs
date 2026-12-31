@@ -55,10 +55,11 @@ test('when part of the film does not arrive, the card says so and Try again work
 });
 
 test('Draw one for me looks unavailable while it is drawing, and comes back when it is done', { skip, timeout: 180000 }, async () => {
-  const t = await page(); await t.click('#one'); await wait(100);
-  assert.equal(await t.js(`document.querySelector('#one').getAttribute('aria-disabled')`), 'true');
-  assert.ok((await t.until(`!document.querySelector('#one').hasAttribute('aria-disabled')`, 120000)) >= 0, 'the button comes back');
-  assert.match(await t.js(`document.querySelector('#say').textContent`), /is on the table$/); await t.close();
+  // Every change is written down as it happens: with reduced motion the drawing can be over before the test gets to look.
+  const t = await page(); await t.js(`window.looks = []; new MutationObserver(() => looks.push([document.querySelector('#one').getAttribute('aria-disabled'), document.querySelector('#say').textContent])).observe(document.querySelector('#one'), { attributeFilter: ['aria-disabled'] })`);
+  await t.click('#one'); assert.ok((await t.until(`looks.length >= 2`, 120000)) >= 0, 'the button changes, and comes back');
+  const [[pressed, before], [back, after], ...more] = await t.js('looks');
+  assert.equal(pressed, 'true'); assert.match(before, /^Drawing /); assert.equal(back, null); assert.match(after, /is on the table$/); assert.deepEqual(more, []); await t.close();
 });
 
 test('on a phone a finger lifts a sticker out of the box onto the clay, turns the pages of the box, and undo takes the sticker back', { skip, timeout: 180000 }, async () => {
