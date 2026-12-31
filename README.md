@@ -67,12 +67,12 @@ That is for the first version. The scene is code, so a change after that is a sm
 
 <p align="center"><img src="gallery/one-number.webp" width="100%" alt="The same clay breakfast twice. The mug is terracotta on the left and blue on the right, and nothing else has changed"><br><sub>One number changed: the colour of the mug</sub></p>
 
-| The clay breakfast, 1280x720 | Time |
+| The clay breakfast, 1280x720 | On a 4-core cloud machine with no graphics card |
 | --- | --- |
-| Draw a still after the change | 4 seconds |
+| Draw a still after the change | 3.7 seconds |
 | Render the whole film again, 3 seconds of MP4 | 70 seconds |
 
-Timed on a 4-core machine with no graphics card, without the time an agent takes to make the edit.
+Everything was drawn on the processor there. A computer with a graphics card should be faster, and an older laptop without one can be slower. The time an agent takes to make the edit is not counted.
 
 ## Four scenes that ship with it
 
