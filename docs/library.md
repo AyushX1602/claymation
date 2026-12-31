@@ -193,7 +193,7 @@ cd skills/claymation/assets && npx serve .
 # then open /stage/?scene=../scenes/breakfast.js, /games/pad-hop/ or /pages/landing/
 ```
 
-Add `?orbit` to look around, `?t=1.5` to hold a frame, and `?light=golden` (or `night`) to relight. Space pauses, and `s` saves a PNG.
+Add `?orbit` to look around, `?t=1.5` to hold a frame, and `?light=golden` (or `night`) to relight. On `/stage/`, `?safezone` shows a 9:16 frame with the parts that TikTok, Reels and Shorts cover shaded. Space pauses, and `s` saves a PNG.
 
 Headless rendering, which the agent uses to check its work, needs Node 22+ (ffmpeg too, for video). It needs no display or GPU:
 
