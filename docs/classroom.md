@@ -37,6 +37,18 @@ No idea what to draw? **Draw one for me** (on a phone, **Draw one**) shows how o
 
 Save the film before closing the tab.
 
+## On an iPad
+
+The page was tried at the screen sizes of two iPads, upright and sideways, in Chrome on a computer that acts like a tablet. Drawing by touch, **Keep it** and **Save a picture** all worked, and nothing ran off the side of the screen.
+
+Nobody has checked these on a real iPad yet, so try them before the lesson:
+
+- drawing with a finger and with an Apple Pencil, in Safari
+- saving the film, which goes through Safari's own video encoder and its sharing menu
+- how fast the clay moves, and whether an older iPad has the memory for it
+
+If you have one at hand, [tell us how it went](https://github.com/fournarin/claymation/discussions) and which model it was.
+
 ## Talk about it afterwards
 
 - **Why does it move in small jumps?** Real clay films are made by moving the clay a little, taking a picture, and doing it again. This page copies that: it changes the pose 12 times a second and holds still in between. Try it: one child moves like a creature in small steps, freezing after each one.

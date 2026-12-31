@@ -12,7 +12,7 @@
 
 <p align="center"><a href="https://fournarin.github.io/claymation/"><img src="gallery/draw.webp" width="960" alt="A red clay cat stands on paper. A finger draws a blue circle beside it, which swells into clay and opens its eyes, then gets two legs and two arms pulled out of it. The pair turn up in a clay pond, on a floating island and beside HAPPY NEW YEAR in clay letters"></a></p>
 
-<p align="center"><a href="https://fournarin.github.io/claymation/"><b>Draw your own in the browser</b></a><br>Nothing to install, nothing uploaded, and it works on a phone, so hand it to a child. Stick on clay eyes, a hat or a moustache, put your creature in a clay pond, on a floating island or beside your own words, and keep the film or send it as a link. Then <a href="https://github.com/fournarin/claymation/discussions/32">show us what came out</a>, the ugly ones too. With a class or children at home, there is a <a href="docs/classroom.md">one page activity</a>.</p>
+<p align="center"><a href="https://fournarin.github.io/claymation/"><b>Draw your own in the browser</b></a><br>Nothing to install, nothing uploaded, and it works on a phone, so hand it to a child. Stick on clay eyes, a hat or a moustache, put your creature in a clay pond, on a floating island or beside your own words, and keep the film or send it as a link. Then <a href="https://github.com/fournarin/claymation/discussions/32">show us what came out</a>, the ugly ones too. With a class or children at home, there is a <a href="docs/classroom.md">one page activity</a>. On an iPad the page fits both ways round, but a real one is <a href="docs/classroom.md#on-an-ipad">still to be tried</a>.</p>
 
 ## Look what people made
 
@@ -61,7 +61,18 @@ Or copy one of [six prompts](docs/prompts.md) for a card, a README, a vertical c
 
 The agent looks at stills of its own work and fixes what's off. On an M1 Max each one takes about half a second. Installed the skill a while ago? `npx skills update` makes it that quick.
 
-In our [test runs](evals/README.md) a scene took an agent 3 to 21 minutes. Those runs are all published, misses included.
+In our [test runs](evals/README.md) a new scene took an agent 3 to 21 minutes. Those runs are all published, misses included.
+
+That is for the first version. The scene is code, so a change after that is a small edit: the piece you name changes and the rest stays as it was.
+
+<p align="center"><img src="gallery/one-number.webp" width="100%" alt="The same clay breakfast twice. The mug is terracotta on the left and blue on the right, and nothing else has changed"><br><sub>One number changed: the colour of the mug</sub></p>
+
+| The clay breakfast, 1280x720 | On a 4-core cloud machine with no graphics card |
+| --- | --- |
+| Draw a still after the change | 3.7 seconds |
+| Render the whole film again, 3 seconds of MP4 | 70 seconds |
+
+Everything was drawn on the processor there. A computer with a graphics card should be faster, and an older laptop without one can be slower. The time an agent takes to make the edit is not counted.
 
 ## Four scenes that ship with it
 
