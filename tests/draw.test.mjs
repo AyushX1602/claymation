@@ -64,6 +64,19 @@ test('Draw one for me has a whale with a filled body and an open water spout abo
   } finally { d.dispose(); }
 });
 
+test('the butterfly keeps filled wings and open antennae after the drawing button rounds its lines', () => {
+  const butterfly = SKETCHES.find(({ name }) => name === 'a butterfly');
+  const points = (line) => new THREE.CatmullRomCurve3(line.map(([x, y]) => new THREE.Vector3((x - 50) / 100 * 1.35, (97 - y) / 100 * 1.35, 0)), false, 'centripetal').getPoints(line.length * 5).map((p) => [p.x, p.y]);
+  const d = kit.doodle(butterfly.lines.map((line) => ({ points: points(line), color: 0x3b84cc })), { seed: 3 });
+  try {
+    assert.equal(d.pieces.length, 5);
+    for (const piece of d.pieces.slice(0, 3)) assert.ok(!piece.path, 'body and wings are filled clay');
+    for (const piece of d.pieces.slice(3)) assert.ok(piece.path, 'antennae stay clay lines');
+    assert.equal(d.eyes.length, 2);
+    for (const pose of [{}, { sway: 0.4, squash: 0.9 }, { sway: -0.4, squash: 1.1 }]) { d.pose(pose); solid(d); }
+  } finally { d.dispose(); }
+});
+
 test('it bends without tearing: neighbours in the clay stay neighbours', () => {
   const d = kit.doodle([{ points: ring(0.6) }], { seed: 3 }); d.pull([[-0.4, 0.7], [-0.9, 1], [-1.3, 1.3]], true);
   const longest = () => { const g = d.body.mesh.geometry, p = g.attributes.position, ix = g.index.array, a = new THREE.Vector3(), b = new THREE.Vector3(); let l = 0; for (let i = 0; i < ix.length; i += 3) l = Math.max(l, a.fromBufferAttribute(p, ix[i]).distanceTo(b.fromBufferAttribute(p, ix[i + 1]))); return l; };
@@ -113,6 +126,7 @@ test('its code is a scene that builds, draws itself, and ends with everybody on 
   const file = path.join(out, 'mine.js'); fs.writeFileSync(file, code.replace('claymation/doodle', './scenes/doodle.js'));
   for (const { meta, build } of [await load(file), scene]) {
     const s = new THREE.Scene(), camera = new THREE.PerspectiveCamera(), live = build({ THREE, kit, scene: s, camera, aspect: 0.8, headless: true });
+    assert.ok(live.cast.every(({ d }) => d.gpu), 'the vertex shader poses every creature');
     const shown = () => live.cast.filter((c) => c.d.group.visible).length, frames = meta.seconds * meta.fps;
     live.update(0, 0); assert.equal(shown(), 0, 'it opens on the drawing');
     for (let f = 1; f < frames; f++) live.update(f / meta.fps, f);
@@ -153,6 +167,7 @@ test('a drawing can take the place of the star in each scene the page offers', a
     const src = fs.readFileSync(new URL(`../skills/claymation/assets/scenes/${name}.js`, import.meta.url), 'utf8'); assert.ok(/star: \{ group: \w+/.test(src) && /view: \{ target:/.test(src), `${name} says who its star is and where to look from`);
     let hosted = 0; const host = { meta: show.meta, build: () => ({ star: { group, height: 1, width: 1, view: { target: [0, 0.5, 0], width: 4, height: 3 }, others: [[1, 0.2, 0, 0.6]] }, update(t) { hosted++; group.position.y = Math.max(0, Math.sin(t * 4)); } }) };
     const film = starring(host, { who }), live = film.build({ THREE, kit, scene, set: { backdrop: { material: {} } }, camera: new THREE.PerspectiveCamera(), aspect: 1 });
+    assert.ok(live.cast.every(({ d }) => d.gpu), 'the vertex shader poses every creature');
     assert.equal(live.cast.length, 2); assert.equal(group.children.length, 1, 'the one who played it before has gone');
     for (let f = 0; f < 30; f++) live.update(f / 12, f);
     const a = live.cast[0].d.current().squash; live.update(5 / 12, 5); live.update(29 / 12, 29); assert.equal(live.cast[0].d.current().squash, a, 'any frame can be shot again');
@@ -350,6 +365,8 @@ test('a gift card says every step of making the film in its own language', async
   assert.match(page, /\bit: \['Qualcuno/, 'the shared-film greeting has Italian words');
   assert.ok(GIFT.el, 'the gift card has Greek words');
   assert.match(page, /\bel: \['Κάποιος/, 'the shared-film greeting has Greek words');
+  assert.ok(GIFT.sv, 'the gift card has Swedish words');
+  assert.match(page, /\bsv: \['Någon/, 'the shared-film greeting has Swedish words');
   for (const id of ['making', 'makingSay', 'makingCount', 'makingSlow', 'retry', 'filmState']) assert.match(page, new RegExp(`id="${id}"`), id);
 });
 

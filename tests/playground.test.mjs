@@ -111,6 +111,60 @@ test('the birthday cake is in the picker, its candles flicker, and it ends its l
   frames.forEach((frame, i) => flames.forEach((_, k) => assert.ok(apart(frame[k], frames[(i + 1) % frames.length][k]) > 0.005, `flame ${k} moves after frame ${i}`)));
 });
 
+test('the jellyfish is in the picker, squeezes its bell, keeps its tentacles on, and ends its loop where it began', async () => {
+  assert.match(read('site/playground/index.html'), /<option value="jellyfish">A jellyfish<\/option>/);
+  assert.match(read('site/playground/playground.js'), /const EXAMPLES = \[[^\]]*'jellyfish'/);
+  const three = createRequire(path.join(repo, 'skills/claymation/package.json')).resolve('three').replace(/three\.cjs$/, 'three.module.js');
+  const THREE = await import(pathToFileURL(three).href), kit = await import('../skills/claymation/assets/lib/index.js');
+  const { meta, build } = await import('../skills/claymation/assets/scenes/jellyfish.js'), scene = new THREE.Scene();
+  const show = await build({ THREE, kit, scene, set: kit.claySet(scene, meta.set), camera: new THREE.PerspectiveCamera(), aspect: 16 / 9 });
+  const body = scene.children.find((o) => o.isGroup && o.name !== 'claySet'), bent = [];     // the big one; the two behind it swim the same way
+  body.traverse((o) => { if (o.geometry?.attributes.rest) bent.push(o); });
+  const [bell] = bent, strands = bent.filter((o) => { o.geometry.computeBoundingBox(); return o.geometry.boundingBox.min.y < -0.6; });
+  assert.equal(strands.length, 13, 'nine tentacles and four arms');
+  const pose = (t) => {
+    const at = [];
+    show.update(t); scene.updateMatrixWorld(true);
+    scene.traverse((o) => { at.push(...o.matrixWorld.elements); if (o.geometry?.attributes.rest) for (let i = 0, p = o.geometry.attributes.position.array; i < p.length; i += 97) at.push(p[i]); });
+    return at;
+  };
+  const size = (mesh, axis) => { mesh.geometry.computeBoundingBox(); const { min, max } = mesh.geometry.boundingBox; return max[axis] - min[axis]; };
+  const apart = (a, b) => a.reduce((most, v, i) => Math.max(most, Math.abs(v - b[i])), 0);
+  const start = pose(0), wide = [], tall = [], up = [];
+  const frames = Array.from({ length: meta.seconds * 12 }, (_, i) => {
+    const at = pose(i / 12), rim = size(bell, 'x') / 2;
+    wide.push(rim * 2); tall.push(size(bell, 'y')); up.push(body.position.y);
+    for (const { geometry: { boundingBox: b } } of strands.map((s) => (s.geometry.computeBoundingBox(), s))) assert.ok(b.max.y > -0.05 && b.min.y < -0.8, `every strand hangs from the bell in frame ${i}`);
+    return at;
+  });
+  const most = (list) => Math.max(...list), least = (list) => Math.min(...list);
+  assert.ok(most(wide) / least(wide) > 1.2, 'the bell closes and opens'); assert.ok(most(tall) / least(tall) > 1.15, 'and grows taller as it closes');
+  assert.ok(most(up) - least(up) > 0.3, 'it drifts up and down');
+  assert.ok(apart(start, pose(meta.seconds)) < 1e-6, 'the pose at the end of the loop is the pose at the start');
+  assert.deepEqual(pose(0), start, 'the same time gives the same pose, whatever was shown before');
+  frames.forEach((frame, i) => assert.ok(apart(frame, frames[(i + 1) % frames.length]) > 0.02, `it keeps swimming after frame ${i}`));
+});
+
+test('the relay rover is in the picker and its motion closes without hidden state', async () => {
+  assert.match(read('site/playground/index.html'), /<option value="relay-rover">A moon relay rover<\/option>/);
+  assert.match(read('site/playground/playground.js'), /const EXAMPLES = \[[^\]]*'relay-rover'/);
+  const three = createRequire(path.join(repo, 'skills/claymation/package.json')).resolve('three').replace(/three\.cjs$/, 'three.module.js');
+  const THREE = await import(pathToFileURL(three).href), kit = await import('../skills/claymation/assets/lib/index.js');
+  const { meta, build } = await import('../skills/claymation/assets/scenes/relay-rover.js'), scene = new THREE.Scene();
+  const show = await build({ THREE, kit, scene, set: kit.claySet(scene, meta.set), camera: new THREE.PerspectiveCamera(), aspect: 16 / 9 });
+  const pose = (t) => {
+    const at = [];
+    show.update(t); scene.updateMatrixWorld(true);
+    scene.traverse((o) => at.push(...o.matrixWorld.elements));
+    return at;
+  };
+  const apart = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+  const start = pose(0), middle = pose(meta.seconds / 4);
+  assert.ok(apart(start, middle) > 0.1, 'the rover and relay visibly move');
+  assert.ok(apart(start, pose(meta.seconds)) < 1e-9, 'the loop returns to its first pose');
+  assert.deepEqual(pose(0), start, 'seeking to the first pose is independent of the previous frame');
+});
+
 test('the splitter announces its range and value, and Home and End move it to the ends', () => {
   const html = read('site/playground/index.html'), js = read('site/playground/playground.js');
   const tag = html.match(/<div id="splitter"[^>]*>/)[0];
