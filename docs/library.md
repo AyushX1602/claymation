@@ -233,6 +233,7 @@ types/                     TypeScript declarations for the npm package
 - **The renderer uses headless-gl 10** (a release candidate), which ships ready-made builds for Node 22, 24 and 26 on Linux, macOS and Windows. The older 8.x has none for Node 24 or newer. If it still will not load, the agent says so and gives you the browser viewer to look at instead. Everything still works in the browser.
 - **Rendering from the command line needs three.js 0.162.0**, the last release that runs on headless-gl's WebGL1. In a page, newer releases work too: 0.162, 0.170, 0.181 and 0.188 were tried.
 - **Sculpting runs on the CPU**, so a detailed scene takes a few seconds to build before the first frame.
+- **A sheet with no thickness needs both its sides to cast a shadow.** Clay casts its shadow from the side that faces the lamp, so a flat plane lit from behind casts none. Make it with `clay(color, { side: THREE.DoubleSide })`. Pieces made with `piece()`, `text()` and `logo()` are solid and need nothing.
 
 ## Tests
 

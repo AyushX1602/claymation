@@ -1595,6 +1595,7 @@ export function clay(color, { detail = 1, prints = 0.6, scale = 4, boil = 0.004,
     color: base, roughness: 0.78 - shine * 0.3, metalness: 0,
     sheen: 0.35 + shine * 0.4, sheenRoughness: 0.55, sheenColor: sheen,
     clearcoat: shine * 0.12, clearcoatRoughness: 0.6, side, vertexColors,
+    shadowSide: side === THREE.FrontSide ? side : null,      // the lit side casts the shadow: the far side starts it late, and leaves a rim of light where a piece meets the ground
   });
   m.extensions = { ...(m.extensions || {}), derivatives: true };
   const u = {
@@ -1744,7 +1745,7 @@ export function glow(color = 0xffe2a0, { strength = 1, edge = 1.5, vertexColors 
 
 // Glossy beads: eyes, buttons, berries, gems. The shine is what makes a clay face come alive.
 export function bead(color = 0x141210, { gloss = 1 } = {}) {
-  return new THREE.MeshPhysicalMaterial({ color, roughness: 0.18 - 0.12 * gloss, clearcoat: 1, clearcoatRoughness: 0.08, metalness: 0 });
+  return new THREE.MeshPhysicalMaterial({ color, roughness: 0.18 - 0.12 * gloss, clearcoat: 1, clearcoatRoughness: 0.08, metalness: 0, shadowSide: THREE.FrontSide });
 }
 
 // An eye: a white ball with a dark pupil bead pressed into its front, looking along +z of the returned group.
