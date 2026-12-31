@@ -119,6 +119,7 @@ Set `lens: false` to turn it off, for example for pixel-exact tests. On the comm
 
 - **Sawtooth or stair steps where water meets a pad, or where two pieces intersect.** This is depth precision. WebGL1 render targets get a 16-bit depth buffer, so the near plane must not come close. The stage uses near 0.25 and far 80, which suits sets up to about 20 units deep. Never lower the near plane. Instead, move a very close camera back and use a longer lens. Changing the shadow bias does not fix this.
 - **Shadow acne (fine stripes on lit surfaces).** Raise `set.key.shadow.normalBias` slightly (0.02 to 0.04).
+- **An open sheet lets light through on one side (a sail, a petal with no thickness).** A piece casts its shadow from the side that faces the lamp. Make the sheet with `kit.clay(color, { side: THREE.DoubleSide })`, so both of its sides do.
 - **Shadows cut off in a straight line.** The shadow box is too small: raise `meta.set.shadowSize`.
 - **Blurry shadows everywhere on a big set.** The shadow box is too big for its 2048 map. Lower `shadowSize`, or make the set smaller.
 - **A stray shadow across the backdrop from something high up (a cloud, a lamp).** Set `castShadow = false` on that piece.
