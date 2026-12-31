@@ -84,6 +84,92 @@ test('the exported file loads back in three.js, posed as the scene was', async (
   assert.ok(heights[1] > heights[0] + 0.1, `the bird is up in the air at 0.5 s (${heights.map((h) => h.toFixed(2))})`);
 });
 
+const clay = async () => ({
+  kit: await import('../skills/claymation/assets/lib/index.js'),
+  THREE: await import(pathToFileURL(createRequire(path.join(skill, 'package.json')).resolve('three')).href),
+});
+
+// A scene posed by hand, exported with its shapes, and the file read back: { json, play(t), mesh(name) }.
+async function shapesBack(scene, pose, meta, options = {}) {
+  const require = createRequire(path.join(skill, 'package.json'));
+  globalThis.self = globalThis;
+  const { GLTFLoader } = await import(pathToFileURL(require.resolve('three/addons/loaders/GLTFLoader.js')).href);
+  const { kit: { toGLB }, THREE } = await clay();
+  const buf = await toGLB(scene, { stage: { scene, pose, camera: null, meta: { fps: 12, loop: true, still: 0, ...meta } }, shapes: true, ...options });
+  const json = JSON.parse(Buffer.from(buf).toString('utf8', 20, 20 + Buffer.from(buf).readUInt32LE(12)));
+  const gltf = await new Promise((res, rej) => new GLTFLoader().parse(buf, '', res, rej)), mixer = new THREE.AnimationMixer(gltf.scene);
+  for (const clip of gltf.animations) mixer.clipAction(clip).play();
+  return { json, bytes: buf.byteLength, play: (t) => mixer.setTime(t), mesh: (name) => gltf.scene.getObjectByName(name) };
+}
+// The farthest any point of the mesh in the file is from where the scene had it.
+function apart(mesh, points) {
+  const v = mesh.position.clone(); let most = 0;
+  assert.equal(mesh.geometry.attributes.position.count * 3, points.length);
+  for (let i = 0; i < points.length / 3; i++) { mesh.getVertexPosition(i, v); most = Math.max(most, Math.abs(v.x - points[i * 3]), Math.abs(v.y - points[i * 3 + 1]), Math.abs(v.z - points[i * 3 + 2])); }
+  return most;
+}
+const targetsOf = (json, name) => json.meshes[json.nodes.find((n) => n.name === name).mesh].primitives[0].targets?.length ?? 0;
+const held = (t) => [{}, { squash: 0.8, bend: 0.2 }, { squash: 0.8, bend: 0.2 }, { twist: 0.6 }, {}, { squash: 0.8, bend: 0.2 }][Math.round(t * 12) % 6];
+
+for (const gpu of [false, true]) test(`shapes: a doodle that bends ${gpu ? 'on the graphics card ' : ''}plays back bent, with one target for each new shape`, async () => {
+  const { kit, THREE } = await clay();
+  const scene = new THREE.Scene(), d = kit.doodle([{ points: Array.from({ length: 33 }, (_, i) => [Math.sin(i * Math.PI / 16) * 0.5, 0.75 + Math.cos(i * Math.PI / 16) * 0.5]), color: 0x3b84cc }], { seed: 3, gpu });
+  const rock = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), new THREE.MeshStandardMaterial()); rock.name = 'rock';
+  d.body.mesh.name = 'body'; scene.add(d.group, rock);
+  const pose = (t) => d.pose(held(t)), body = d.body.mesh, was = body.geometry.morphAttributes;
+  const file = await shapesBack(scene, pose, { seconds: 0.5 });
+  assert.equal(targetsOf(file.json, 'body'), 2, 'three shapes in six frames, and the file rests in one of them');
+  assert.equal(targetsOf(file.json, 'rock'), 0, 'a mesh that keeps its shape gets none');
+  for (const s of file.json.animations[0].samplers) assert.equal(s.interpolation, 'STEP');
+  for (let f = 0; f < 6; f++) {
+    file.play((f + 0.5) / 12); pose(f / 12); d.group.userData.clayBake?.();
+    assert.ok(apart(file.mesh('body'), body.geometry.attributes.position.array) < 1e-4, `frame ${f} is the shape the scene had`);
+  }
+  file.play(0.5 / 12); assert.ok(apart(file.mesh('body'), body.geometry.attributes.position.array) > 0.01, 'and the frames differ');
+  assert.equal(body.geometry.morphAttributes, was); assert.equal(body.geometry.morphTargetsRelative, false);
+  assert.ok(!('morphTargetInfluences' in body) && !('morphTargetDictionary' in body), 'the scene is as it was');
+  assert.equal(targetsOf((await shapesBack(scene, pose, { seconds: 0.5 }, { shapes: false })).json, 'body'), 0, 'only when asked for');
+});
+
+test('shapes: the waves of a sea play back, normals too, in a file that rests between two frames', async () => {
+  const { kit, THREE } = await clay();
+  const scene = new THREE.Scene(), sea = kit.sea({}); sea.mesh.name = 'sea'; scene.add(sea.mesh);
+  const file = await shapesBack(scene, (t) => sea.pose(t), { seconds: 0.5, still: 0.21, loop: false });
+  assert.equal(targetsOf(file.json, 'sea'), 6);
+  assert.ok(file.json.meshes[0].primitives[0].targets.every((t) => t.POSITION != null && t.NORMAL != null));
+  for (let f = 0; f < 5; f++) { file.play((f + 0.5) / 12); sea.pose(f / 12); assert.ok(apart(file.mesh('sea'), sea.mesh.geometry.attributes.position.array) < 1e-4, `frame ${f}`); }
+});
+
+test('shapes: a piece that is hidden in the resting pose is in its own shape when it shows', async () => {
+  const { kit, THREE } = await clay();
+  const scene = new THREE.Scene(), lump = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), new THREE.MeshStandardMaterial()), group = new THREE.Group();
+  lump.name = 'lump'; group.add(lump); scene.add(group);
+  const p = lump.geometry.attributes.position, round = p.array.slice(), flat = round.map((x, i) => (i % 3 === 1 ? x / 2 : x));
+  const pose = (t) => { const f = Math.round(t * 12); group.visible = f > 0; p.array.set(f === 0 ? round.map((x) => x * (1 + t)) : flat); };
+  const file = await shapesBack(scene, pose, { seconds: 0.25 });
+  assert.equal(targetsOf(file.json, 'lump'), 1);
+  for (const f of [1, 2]) { file.play((f + 0.5) / 12); assert.ok(apart(file.mesh('lump'), flat) < 1e-6); }
+});
+
+test('shapes: a scene that bends nothing gives the same file, and new geometry each frame gives one pose', async () => {
+  const { kit, THREE } = await clay(), { toGLB } = kit;
+  const scene = new THREE.Scene(), ball = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), new THREE.MeshStandardMaterial()); scene.add(ball);
+  const hop = { scene, pose: (t) => { ball.position.y = Math.round(t * 12) % 2; }, meta: { seconds: 0.5, fps: 12, loop: true } };
+  const [without, bending] = [await toGLB(scene, { stage: hop }), await toGLB(scene, { stage: hop, shapes: true })];
+  assert.ok(Buffer.from(without).equals(Buffer.from(bending)));
+  const file = await shapesBack(scene, (t) => { ball.geometry = new THREE.SphereGeometry(0.2 + t, 12, 8 + Math.round(t * 12)); }, { seconds: 0.25 });
+  assert.equal(file.json.meshes[0].primitives[0].targets, undefined);
+});
+
+test('shapes: an export that fails part way leaves no targets behind', async () => {
+  const { kit, THREE } = await clay();
+  const scene = new THREE.Scene(), sea = kit.sea({}), g = sea.mesh.geometry, was = g.morphAttributes; scene.add(sea.mesh);
+  const camera = new THREE.PerspectiveCamera(); camera.userData.self = camera;       // camera.clone() cannot copy that
+  await assert.rejects(kit.toGLB(scene, { stage: { scene, pose: (t) => sea.pose(t), meta: { seconds: 0.5, fps: 12, loop: true } }, shapes: true, camera }));
+  assert.equal(g.morphAttributes, was); assert.deepEqual(Object.keys(was), []); assert.equal(g.morphTargetsRelative, false);
+  assert.ok(!('morphTargetInfluences' in sea.mesh) && !('morphTargetDictionary' in sea.mesh)); assert.ok(scene.children.includes(sea.mesh));
+});
+
 test('--obj writes a posed frame with colours baked into the vertices and a material file', () => {
   const out = path.join(tmp, 'letters');
   run(path.join(skill, 'assets/scenes/clay-letters.js'), '--obj', '--at', '0', '--out', out);
