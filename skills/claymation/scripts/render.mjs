@@ -4,6 +4,7 @@
 //
 //   node render.mjs <scene.js> [--still 1.5] [--sheet 6] [--mp4] [--webp] [--gif] [--width 640] [--out out/name]
 //                              [--size hd|fullhd|4k|square|post|reel|small|1280x720] [--seconds 4] [--fps 12]
+//                              [--mp4-fps 30]
 //                              [--light golden] [--nolens] [--grain 0] [--ss 2] [--frames] [--workers 4] [--stats]
 //                              [--still end] [--crop x,y,w,h] [--loopcheck] [--clear] [--fast] [--watch]
 //                              [--glb] [--obj] [--at 1.5] [--set] [--scale 0.05]
@@ -17,6 +18,9 @@
 // samples = 0, --crop, and WebGL1 fallback; --ss > 1 disables lens MSAA except with --crop).
 // --frames writes raw PNG frames to <out>-frames/ (without writing MP4 or --clear WebP unless also passed);
 // default video runs stream raw frames directly to ffmpeg without writing a frames folder.
+// --mp4-fps N sets the frame rate of the MP4 file (default 24), apart from --fps, the rate the clay is posed at. Poses are
+// held, never blended: at --mp4-fps 30 (Reels, TikTok, Shorts), --fps 15 holds each pose for 2 frames and --fps 12 for
+// 3 and 2 in turn. Keep it at or above --fps, or poses are left out.
 // --workers N spreads looping video frames across N headless processes (auto-enabled on software GL).
 // --loopcheck measures how far the last frame is from the first, against an ordinary step between two frames,
 // and says whether the loop jumps where it wraps.
@@ -67,7 +71,7 @@ if (args.includes('--version') || args.includes('-v')) {
 }
 // Every option render.mjs understands. A misspelled one used to be quietly ignored, so
 // --szie 4k rendered at the normal size and --sill 1 rendered a whole video; now it stops.
-const KNOWN_OPTS = ['help', 'version', 'serve', 'still', 'sheet', 'mp4', 'webp', 'gif', 'gif-width', 'width', 'out', 'size',
+const KNOWN_OPTS = ['help', 'version', 'serve', 'still', 'sheet', 'mp4', 'mp4-fps', 'webp', 'gif', 'gif-width', 'width', 'out', 'size',
   'seconds', 'fps', 'light', 'nolens', 'grain', 'ss', 'frames', 'workers', 'stats', 'crop', 'loopcheck',
   'clear', 'fast', 'watch', 'glb', 'obj', 'at', 'set', 'scale'];
 const editDistance = (a, b) => {
@@ -557,8 +561,11 @@ if (opt('light', null) != null) {
   overrides.light = light;
 }
 if (opt('nolens', false)) overrides.lens = false;
+const mp4FpsRaw = opt('mp4-fps', null);
+const mp4Fps = mp4FpsRaw == null ? 24 : Number(mp4FpsRaw);
+if (mp4FpsRaw === true || !Number.isInteger(mp4Fps) || mp4Fps < 1) { console.error(`--mp4-fps must be a positive whole number, not ${mp4FpsRaw}`); process.exit(1); }
 const clear = opt('clear', false) !== false;
-if (clear && ['mp4', 'gif', 'crop', 'sheet'].some((k) => args.includes('--' + k))) { console.error('--clear works with --still and --webp (or --frames)'); process.exit(1); }
+if (clear && ['mp4', 'mp4-fps', 'gif', 'crop', 'sheet'].some(hasOpt)) { console.error('--clear works with --still and --webp (or --frames)'); process.exit(1); }
 const useLens = overrides.lens !== false && base.lens !== false;
 const out = opt('out', path.join('out', path.basename(scenePath, '.js')));
 fs.mkdirSync(path.dirname(out), { recursive: true });
@@ -576,7 +583,7 @@ const crop = opt('crop', null);
 const useCrop = still != null && crop != null;
 const want = (k) => opt(k, false) !== false;
 const wantFrames = want('frames');
-const wantMp4 = want('mp4') || !(clear || want('gif') || want('webp') || wantFrames);
+const wantMp4 = want('mp4') || mp4FpsRaw != null || !(clear || want('gif') || want('webp') || wantFrames);
 const wantWebp = want('webp') || (clear && !wantFrames);
 const wantGif = want('gif');
 const isVideo = !exporting && !want('stats') && !want('loopcheck') && still == null && sheet == null;
@@ -1032,7 +1039,9 @@ if (still != null) {
   };
   // GIF and WebP are for READMEs and posts, so they are scaled down (--width, 640 by default). WebP keeps the
   // soft clay gradients that a 256-colour GIF bands, at a fraction of the size: prefer it where it is shown.
-  if (wantMp4) startEncoder(`mp4 ${out}.mp4`, `${out}.mp4`, ['-vf', 'fps=24', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '17', '-movflags', '+faststart', `${out}.mp4`]);
+  // The fps filter only repeats (or drops) whole frames, so a held pose stays one crisp picture. Not minterpolate or
+  // framerate, which would draw in-betweens and lose the stop-motion.
+  if (wantMp4) startEncoder(`mp4 ${out}.mp4`, `${out}.mp4`, ['-vf', `fps=${mp4Fps}`, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '17', '-movflags', '+faststart', `${out}.mp4`]);
   if (wantWebp) {
     const scale = `scale=${small}:-2:flags=lanczos`;
     const vf = clear ? (small === W ? 'null' : `premultiply=inplace=1,${scale},unpremultiply=inplace=1`) : scale;
