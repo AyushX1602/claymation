@@ -2289,7 +2289,7 @@ export const LIGHTS = {
 // Builds the backdrop and lights into scene. size is the width of the usable floor (world units).
 // Returns { key, fill, rim, backdrop, setLight(name) }.
 export function claySet(scene, setOpts = {}) {
-  const { backdrop = 0xead2bd, floor = null, size = 6, light = 'studio', sweep = true, back = null, shadowSize = null, lampSize = 0 } = setOpts;
+  const { backdrop = 0xead2bd, floor = null, size = 6, light = 'studio', sweep = true, back = null, shadowSize = null, lampSize = scene.userData?.fastClay ? 0 : 0.09 } = setOpts;
   const root = new THREE.Group(); root.name = 'claySet'; scene.add(root);
   const W = size * 2.4, D = size * 1.4, R = size * 0.5, Hh = size * 1.6;
   const geom = sweep ? sweepGeometry(W, D, R, Hh, 48, back ?? size * 0.45) : new THREE.PlaneGeometry(W, D * 2, 1, 1).rotateX(-Math.PI / 2);
@@ -2319,7 +2319,7 @@ export function claySet(scene, setOpts = {}) {
   const ss = shadowSize ?? size * 0.7;
   Object.assign(key.shadow.camera, { left: -ss, right: ss, top: ss, bottom: -ss, near: 0.1, far: size * 6 });
   key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; key.shadow.radius = 4;
-  // lampSize: how wide the key lamp is for its distance. 0 keeps one softness everywhere; 0.1 is a softbox.
+  // lampSize: how wide the key lamp is for its distance. 0 keeps one softness everywhere and is quicker to draw; 0.1 is a softbox.
   lamp.value.set(lampSize * 1.6, (lampSize * 1.6) / (2 * ss));     // the depth range below is 3.2 ss
   if (lampSize > 0) Object.assign(key.shadow, { normalBias: 0.004, bias: -0.0006 });
   const fill = new THREE.HemisphereLight(0xffffff, 0xffffff, 1);

@@ -10,7 +10,7 @@ import { Game, ROW, EDGE, padX, autopilot } from './logic.js';
 
 export const meta = {
   size: [1280, 720], seconds: 12, fps: 12, loop: false, still: 0, light: 'morning',
-  set: { backdrop: 0xbfe3d6, size: 7, sweep: false },
+  set: { backdrop: 0xbfe3d6, size: 7, sweep: false, lampSize: 0 },
   lens: { focus: 0.4, band: 0.22, blur: 2.2, vignette: 0.3 },
 };
 

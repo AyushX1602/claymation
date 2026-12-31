@@ -12,6 +12,7 @@ The stage builds this for you from `meta.set` and `meta.light`. It is a sweep ba
 | `sweep` | `true` | `false` for a flat floor only |
 | `back` | `size × 0.45` | how far back the floor runs before it curves up |
 | `shadowSize` | `size × 0.7` | half-width of the shadow box. Raise it if shadows cut off at the edge of a big set; lower it for crisper shadows on a small one |
+| `lampSize` | 0.09 | how wide the key lamp is for its distance. Shadows are crisp where a piece touches the ground and softer further off, as under a softbox. 0 gives the same crisp edge everywhere, like hard sun, and draws a frame faster. It is 0 by itself with `fastClay: true` |
 | `pool` | 1 | strength of the pool of light on the sweep behind the subject, falling off to darker edges as a studio lamp throws on paper. 0 for an evenly lit backdrop. It is gentler at night and in the rain |
 
 Inside `build`, `ctx.set` has `{ root, key, fill, rim, backdrop, exposure, setLight(name) }`. You can hide the backdrop for an outdoor scene (`set.backdrop.visible = false`, then a `scene.background` colour and `scene.fog` in the same colour). You can move `set.root` to carry the lights and the shadow box along with a travelling camera, as pad-hop does.
