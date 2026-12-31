@@ -127,7 +127,7 @@ for (const gpu of [false, true]) test(`shapes: a doodle that bends ${gpu ? 'on t
   }
   file.play(0.5 / 12); assert.ok(apart(file.mesh('body'), body.geometry.attributes.position.array) > 0.01, 'and the frames differ');
   assert.equal(body.geometry.morphAttributes, was); assert.equal(body.geometry.morphTargetsRelative, false);
-  assert.ok(!('morphTargetInfluences' in body), 'the scene is as it was');
+  assert.ok(!('morphTargetInfluences' in body) && !('morphTargetDictionary' in body), 'the scene is as it was');
   assert.equal(targetsOf((await shapesBack(scene, pose, { seconds: 0.5 }, { shapes: false })).json, 'body'), 0, 'only when asked for');
 });
 
@@ -167,7 +167,7 @@ test('shapes: an export that fails part way leaves no targets behind', async () 
   const camera = new THREE.PerspectiveCamera(); camera.userData.self = camera;       // camera.clone() cannot copy that
   await assert.rejects(kit.toGLB(scene, { stage: { scene, pose: (t) => sea.pose(t), meta: { seconds: 0.5, fps: 12, loop: true } }, shapes: true, camera }));
   assert.equal(g.morphAttributes, was); assert.deepEqual(Object.keys(was), []); assert.equal(g.morphTargetsRelative, false);
-  assert.ok(!('morphTargetInfluences' in sea.mesh)); assert.ok(scene.children.includes(sea.mesh));
+  assert.ok(!('morphTargetInfluences' in sea.mesh) && !('morphTargetDictionary' in sea.mesh)); assert.ok(scene.children.includes(sea.mesh));
 });
 
 test('--obj writes a posed frame with colours baked into the vertices and a material file', () => {

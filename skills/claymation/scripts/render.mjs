@@ -30,7 +30,9 @@
 // --stats lists the pieces that cost most to sculpt and to draw, so you know which to make cheaper.
 //
 // --glb writes a binary glTF with the camera and the loop as stop-motion keyframes (or one pose with --at);
-// --shapes adds every shape of clay that bends its own points, such as a doodle or a sea (a much larger file);
+// --shapes adds every shape of clay that bends its own points, such as a doodle or a sea. Each new shape adds 24 bytes
+// a point, so the file can grow many times over (assets/scenes/doodle.js: 9 MB to 213 MB): keep the loop short. Colours
+// stay those of the resting pose, and a sea made with gpu: true stays flat;
 // --obj writes one pose (--at, default 0) as .obj and .mtl with the colours baked into the vertices. --set
 // includes the backdrop, --scale turns scene units into metres. See ../assets/lib/clayexport.js.
 //
