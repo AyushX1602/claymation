@@ -16,7 +16,8 @@ const entries = () => Object.entries(pkg.exports).flatMap(([sub, target]) => (!s
   .map((f) => [sub.replace('*.js', f), { ...target, default: target.default.replace('*.js', f) }])));
 
 test('every export points at a file that is in the package, with types beside it', () => {
-  const packed = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: root, encoding: 'utf8' }))[0].files.map((f) => f.path);
+  // A list of packages up to npm 11, and an object with a package under each name from npm 12 on.
+  const [pack] = Object.values(JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: root, encoding: 'utf8' }))), packed = pack.files.map((f) => f.path);
   for (const [sub, target] of entries()) {
     if (sub === './package.json') continue;
     for (const file of [target.default, target.types]) {

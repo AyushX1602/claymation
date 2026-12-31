@@ -49,7 +49,7 @@ export interface Doodle {
   arrange(changes: [Stuck, Partial<StickerPlace>][]): void;
   pose(p?: Partial<DoodlePose>): void;
   /** With gpu: bend it on the processor now, every point as the shader does, so the position and normal arrays of its
-   * meshes hold the shape that is drawn. Picking and model export do this by themselves. */
+   * meshes hold the shape that is drawn. Model export does this by itself, and picking does not need it. */
   bake(): Doodle;
   /** Whether the vertex shader bends it. */
   gpu: boolean;

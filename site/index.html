@@ -57,9 +57,11 @@
           nl: ['Iemand heeft dit voor je gemaakt.', 'Een ogenblik, het wordt in klei opgebouwd.'], vi: ['Có người đã làm cái này cho bạn.', 'Chờ chút nhé, nó đang được dựng bằng đất sét.'], tr: ['Bunu biri senin için yaptı.', 'Bir dakika, kille hazırlanıyor.'],
           hi: ['किसी ने यह आपके लिए बनाया है।', 'एक पल, इसे मिट्टी में तैयार किया जा रहा है।'], ru: ['Кто-то сделал это для тебя.', 'Секунду, это собирается из глины.'], pl: ['Ktoś zrobił to dla ciebie.', 'Chwilkę, to jest lepione z gliny.'],
           el: ['Κάποιος το έφτιαξε αυτό για σένα.', 'Μια στιγμή, το στήνουμε σε πλαστελίνη.'],
+          sv: ['Någon har gjort det här åt dig.', 'Vänta lite, vi gör det klart i lera.'],
+          ar: ['أحدهم صنع هذا لك.', 'لحظة واحدة، نجهّزه بالصلصال.'],
         };
-        const lang = navigator.language.slice(0, 2); window.gift = SAY[lang] ?? ['Somebody made this for you.', 'One moment. It is being set up in clay.'];
-        document.documentElement.classList.add('gift'); const [h, p] = [document.querySelector('.say h1'), document.querySelector('#what')]; [h.textContent, p.textContent] = window.gift; if (SAY[lang]) h.lang = p.lang = lang;
+        const lang = navigator.language.slice(0, 2), rtl = /^(ar|he|fa|ur)$/.test(lang); window.gift = SAY[lang] ?? ['Somebody made this for you.', 'One moment. It is being set up in clay.'];
+        document.documentElement.classList.add('gift'); const [h, p] = [document.querySelector('.say h1'), document.querySelector('#what')]; [h.textContent, p.textContent] = window.gift; if (SAY[lang]) { h.lang = p.lang = lang; if (rtl) h.parentElement.dir = 'rtl'; }
       }
     </script>
     <p class="hint" id="hint"></p>
@@ -101,7 +103,7 @@
       <li><a href="https://mattcruikshank.github.io/pelican-bicycle/"><img src="https://raw.githubusercontent.com/MattCruikshank/pelican-bicycle/main/pelican-bicycle-web.webp" alt="A clay pelican in a blue scarf rides a red bicycle along a seaside boardwalk, two fish in the basket" loading="lazy"><p>A pelican riding a bicycle<small>by Matt Cruikshank, from that one sentence</small></p></a></li>
       <li><a href="https://github.com/ammelto/clayhack"><video src="made/media/clayhack.mp4" poster="made/media/clayhack.jpg" muted loop playsinline preload="none" aria-label="ClayHack in fat clay letters on a stone floor. Below them stand a Valkyrie in a winged helmet, a kitten, a gnome in a red hat, a newt and two small monsters"></video><p>ClayHack, all of NetHack in clay<small>by Alex Melton</small></p></a></li>
       <li><a href="https://github.com/cottongeeks/playground/tree/main/claymation-programmer"><img src="https://raw.githubusercontent.com/cottongeeks/playground/main/claymation-programmer/out/programmer.webp" alt="A clay programmer with a beard and round glasses types at night and clicks the desk lamp on" loading="lazy"><p>A programmer, late at night<small>by Deepak Jois</small></p></a></li>
-      <li><a href="made/"><span class="more">See them all</span><p>And 11 more<small>by Mark Pesce, raulonastool, and others</small></p></a></li>
+      <li><a href="made/"><span class="more">See them all</span><p>And 13 more<small>by Mark Pesce, raulonastool, and others</small></p></a></li>
     </ul>
   </section>
 

@@ -8,6 +8,12 @@ export interface GLBOptions {
   /** Pose at this time and export it still, with no motion. */
   at?: number | null;
   animate?: boolean;
+  /**
+   * Export every shape of clay that bends its own points (`doodle()`, `sea()`) as morph targets, so that it moves in
+   * the file too. Each new shape adds 24 bytes a point, so the file can grow many times over. Colours stay those of the
+   * resting pose, and a `sea({ gpu: true })` stays flat. Default false.
+   */
+  shapes?: boolean;
   /** Include the backdrop. */
   set?: boolean;
   /** Scene units to metres; 0.05 is a true-size miniature. Default 1. */

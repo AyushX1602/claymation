@@ -147,12 +147,13 @@ The acts it knows:
 | `no` | shakes left, right, left with its eyes going along, as if saying no |
 | `shiver` | pulls in with its eyes half shut and trembles, then breathes out |
 | `cheer` | two quick little jumps with its arms up and a big smile |
+| `spin` | crouches, hops through one full turn with its arms out, then squashes on landing |
 | `amazed` | pops up with its mouth open |
 | `go` | picks the walk that suits the body: `walk` with legs, `creep` if it is long and low, `waddle` for the rest |
 
 `mirror: true` flips an act left to right: `life.play('peek', { mirror: true })`.
 
-Each pose bends every point of the clay on the processor and sends them to the graphics card again, about 2.4 ms for a creature with two arms and two legs. With `kit.doodle(strokes, { gpu: true })` the vertex shader bends it instead, shadows included, and a pose costs a few numbers. The `position` and `normal` arrays of its meshes then hold what was last baked: `d.bake()` bends them on the processor, as the shader does, when you want to read them. Picking with a `THREE.Raycaster`, `toGLB()` and `toOBJ()` do that by themselves. The front page uses it.
+Each pose bends every point of the clay on the processor and sends them to the graphics card again, about 2.4 ms for a creature with two arms and two legs. With `kit.doodle(strokes, { gpu: true })` the vertex shader bends it instead, shadows included, and a pose costs a few numbers. The `position` and `normal` arrays of its meshes then hold what was last baked: `d.bake()` bends them on the processor, as the shader does, when you want to read them. `toGLB()` and `toOBJ()` do that by themselves. Picking with a `THREE.Raycaster` works without it: it bends only the few points near the ray, so after a hit the corners of that triangle are right and the rest may not be. The front page uses it.
 
 To put a drawing in another scene, give it the star's place. The lily pond, the balloon island and the letters say who their star is. With the letters, `say: 'HAPPY NEW YEAR'` changes the words:
 
@@ -166,6 +167,7 @@ The front page's **Copy the code** gives you a scene file built on the same thin
 
 ```bash
 npx claymation creature.js --mp4 --size post
+npx claymation creature.js --size reel --fps 15 --mp4-fps 30   # for Reels, TikTok or Shorts: 30 fps, each pose held for two frames
 ```
 
 ## Words and logos
@@ -183,6 +185,10 @@ const heart = kit.logo('M12 21C5 15 2 11 2 7.5A4.5 4.5 0 0 1 12 5a4.5 4.5 0 0 1 
 
 `--glb` writes the pieces with their lumps and dents, their colours and baked shadow, how matte or waxy each one is, the camera the scene is framed with, and the loop as stop-motion keyframes, so it plays on twos in Blender or any glTF viewer. `--at 1.5` exports one pose instead, `--set` brings the backdrop, and `--scale 0.05` makes it a true-size miniature in metres for AR. The finger marks and the boil are drawn by the clay shader, so they stay behind; the lumps and dents come along because they are in the mesh. In code, `toGLB(stage.scene, { stage })` and `toOBJ(scene)` from `claymation/export` do the same in a browser.
 
+Clay that bends its own points, like a `doodle()` that squashes and waves or the waves of a `sea()`, comes out in one pose. Add `--shapes` (`shapes: true` in code) and every shape it takes goes into the file as a glTF morph target, switched on twos like the rest. A shape that comes back is stored once, and pieces that keep their shape add nothing. It makes a big file: the 8 second doodle scene goes from 9 MB to 213 MB, so keep the loop short. The colours stay those of the resting pose, foam on a sea included, and a sea made with `gpu: true` stays flat, because only the shader knows its waves.
+
+`--shapes` works on the loop that `--glb` writes: without `--glb`, or with `--at`, it does nothing. It follows plain meshes only. Skinned and instanced meshes, meshes that already have morph targets of their own, and geometry whose positions or normals are interleaved or not plain `Float32Array`s export as they do without it, and so does a mesh that gets new geometry each frame.
+
 ## Running the examples yourself
 
 The browser needs nothing installed. Open the [live demos](https://fournarin.github.io/claymation/), or serve the assets folder and open a page:
@@ -192,7 +198,7 @@ cd skills/claymation/assets && npx serve .
 # then open /stage/?scene=../scenes/breakfast.js, /games/pad-hop/ or /pages/landing/
 ```
 
-Add `?orbit` to look around, `?t=1.5` to hold a frame, and `?light=golden` (or `night`) to relight. Space pauses, and `s` saves a PNG.
+Add `?orbit` to look around, `?t=1.5` to hold a frame, and `?light=golden` (or `night`) to relight. On `/stage/`, `?safezone` shows a 9:16 frame with the parts that TikTok, Reels and Shorts cover shaded. Space pauses, and `s` saves a PNG.
 
 Headless rendering, which the agent uses to check its work, needs Node 22+ (ffmpeg too, for video). It needs no display or GPU:
 
@@ -218,7 +224,7 @@ skills/claymation/
   assets/games/pad-hop/    a complete game: pure rules, clay view, HTML input and HUD
   assets/pages/landing/    a landing page with a live clay hero that blends into the page
   assets/stage/            mountStage() for any page, and a full-window viewer
-  scripts/render.mjs       headless renders: --still, --sheet, --mp4, --webp, --gif, --stats, --glb, --obj
+  scripts/render.mjs       headless renders: --still, --sheet, --mp4, --webp, --gif, --stats, --glb, --shapes, --obj
 types/                     TypeScript declarations for the npm package
 ```
 

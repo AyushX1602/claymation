@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { serve, launch, findChrome, circle, wait } from './chrome.mjs';
+import { serve, launch, findChrome, circle, undrawn, wait } from './chrome.mjs';
 
 const chrome = findChrome(), skip = chrome ? false : 'no Chrome here (set CHROME to its path)';
 const site = fs.mkdtempSync(path.join(os.tmpdir(), 'clay-keep-'));
@@ -14,15 +14,16 @@ let srv, browser;
 after(() => { browser?.close(); srv?.close(); fs.rmSync(site, { recursive: true, force: true }); });
 const card = `(() => { const s = document.querySelector('#shelf'), m = document.querySelector('#making'); return { open: s.open, state: s.dataset.state, heading: document.querySelector('#shelfName').textContent, making: !m.hidden, say: document.querySelector('#makingSay').textContent, status: document.querySelector('#filmState').textContent, retry: !document.querySelector('#retry').hidden, live: !!document.querySelector('#screen canvas[role=img]'), picture: document.querySelector('#savePicture').textContent, count: document.querySelector('#makingCount').textContent, note: document.querySelector('#note').textContent }; })()`;
 
+// These tests are about what the page says and does, so the clay is not drawn, but for the film in the first one.
 async function page() {
   if (!browser) { execFileSync(process.execPath, [path.join(import.meta.dirname, '../site/build.mjs'), site]); srv = await serve(site); browser = await launch({ chrome }); }
   const t = await browser.open(); await t.size(1280, 800); await t.send('Browser.setDownloadBehavior', { behavior: 'deny' }).catch(() => {});
-  await t.go(`http://127.0.0.1:${srv.address().port}/`); assert.ok((await t.until(`!!document.querySelector('.live')`, 30000)) >= 0, 'the clay came up');
+  await t.go(`http://127.0.0.1:${srv.address().port}/`, { init: undrawn }); assert.ok((await t.until(`!!document.querySelector('.live')`, 30000)) >= 0, 'the clay came up');
   await t.stroke(circle(380, 440, 90)); await wait(300); return t;
 }
 
 test('the card says the film is being made, never that it is ready before it is, and then that it is', { skip, timeout: 180000 }, async () => {
-  const t = await page();
+  const t = await page(); await t.js('undrawn = false');
   let arrive; const held = new Promise((r) => { arrive = r; }); srv.hold = (url) => url.endsWith('/draw/film.js') && held;   // however fast the clay is made, the film waits for the early press
   await t.click('#keep');
   assert.ok((await t.until(`document.querySelector('#shelf').open`, 1000, 20)) >= 0, 'the card opens at once');
@@ -55,10 +56,11 @@ test('when part of the film does not arrive, the card says so and Try again work
 });
 
 test('Draw one for me looks unavailable while it is drawing, and comes back when it is done', { skip, timeout: 180000 }, async () => {
-  const t = await page(); await t.click('#one'); await wait(100);
-  assert.equal(await t.js(`document.querySelector('#one').getAttribute('aria-disabled')`), 'true');
-  assert.ok((await t.until(`!document.querySelector('#one').hasAttribute('aria-disabled')`, 120000)) >= 0, 'the button comes back');
-  assert.match(await t.js(`document.querySelector('#say').textContent`), /is on the table$/); await t.close();
+  // Every change is written down as it happens: with reduced motion the drawing can be over before the test gets to look.
+  const t = await page(); await t.js(`window.looks = []; new MutationObserver(() => looks.push([document.querySelector('#one').getAttribute('aria-disabled'), document.querySelector('#say').textContent])).observe(document.querySelector('#one'), { attributeFilter: ['aria-disabled'] })`);
+  await t.click('#one'); assert.ok((await t.until(`looks.length >= 2`, 120000)) >= 0, 'the button changes, and comes back');
+  const [[pressed, before], [back, after], ...more] = await t.js('looks');
+  assert.equal(pressed, 'true'); assert.match(before, /^Drawing /); assert.equal(back, null); assert.match(after, /is on the table$/); assert.deepEqual(more, []); await t.close();
 });
 
 test('on a phone a finger lifts a sticker out of the box onto the clay, turns the pages of the box, and undo takes the sticker back', { skip, timeout: 180000 }, async () => {
@@ -81,7 +83,7 @@ test('Show it to others copies a link that opens the same drawing, and points to
   assert.equal((await t.js(card)).note, 'Link copied. Paste it in the drawings thread on GitHub, with a saved picture if you like.');
   assert.deepEqual(await t.js(`(({ href, target }) => [href, target])(document.querySelector('#note a'))`), ['https://github.com/fournarin/claymation/discussions/32', '_blank']);
   await t.close();
-  const u = await browser.open(); await u.size(1280, 800); await u.go(link);
+  const u = await browser.open(); await u.size(1280, 800); await u.go(link, { init: undrawn });
   assert.ok((await u.until(`document.querySelector('#shelf').open`, 30000)) >= 0, 'the link opens on the film');
   assert.equal(await u.js(`getComputedStyle(document.querySelector('#showOthers')).display`), 'none', 'not offered on a film somebody else made'); await u.close();
 });

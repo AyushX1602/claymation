@@ -25,10 +25,10 @@
 
 export const PIECES = [
   {
-    id: 'blue', title: 'A blue one, arms in the air', by: 'Mark Pesce', who: 'https://www.linkedin.com/in/markpesce/', pin: 'who co-created VRML', post: true,
+    id: 'blue', title: 'A blue one, arms in the air', by: 'Mark Pesce', who: 'https://markpesce.com/', pin: 'who co-created VRML', post: true,
     what: 'Big eyes, pink cheeks and a loop on its head, waving both arms.',
     see: 'https://www.linkedin.com/feed/update/urn:li:share:7543446460483428352/', seeLabel: 'Watch it on LinkedIn', colour: 'sea',
-    embed: { url: 'https://www.linkedin.com/embed/feed/update/urn:li:share:7543446460483428352', wide: 1000, crop: [0, 292, 1000], aspect: '1', alt: 'A round blue clay creature with big eyes, pink cheeks and a loop on its head, swinging its arms' },
+    picture: { still: 'blue.jpg', clip: 'blue.mp4', moving: 'blue.webp', aspect: '1 / 1', yes: 'https://www.linkedin.com/feed/update/urn:li:activity:7543446461561159682/?dashCommentUrn=urn%3Ali%3Afsd_comment%3A%287543557626186485760%2Curn%3Ali%3Aactivity%3A7543446461561159682%29&dashReplyUrn=urn%3Ali%3Afsd_comment%3A%287544208251173781504%2Curn%3Ali%3Aactivity%3A7543446461561159682%29', alt: 'A blue clay figure with big eyes, pink cheeks and a loop on its head, doing jumping jacks on a white background' },   // used with Mark Pesce's permission (CREDITS.md)
   },
   {
     id: 'clay-loot', title: 'Clay Loot', by: 'raulonastool', who: 'https://github.com/Raulonastool',
@@ -144,6 +144,17 @@ export const PIECES = [
     see: 'https://ruchipotamsetti.github.io/midnight-sale/', seeLabel: 'Watch it',
     code: 'https://github.com/ruchipotamsetti/midnight-sale/blob/main/midnight-sale.js', colour: 'night',
     live: { from: 'https://cdn.jsdelivr.net/gh/ruchipotamsetti/midnight-sale@81b844626a1d4a9fe97cb3a4ba909a6e48dd8360/', stage: 'stage/stage.js', scene: 'midnight-sale.js', alt: 'A ginger clay cat in a blue scarf stands at a candlelit milk stall with a 50% OFF sign, while a mouse peeks over the counter' },
+  },
+  {
+    id: 'claymaid', title: 'claymaid, Mermaid architecture in clay', by: 'Suvir', who: 'https://github.com/suvirbhargav',
+    what: 'Paste a Mermaid flowchart or architecture diagram and it becomes a small clay world, where messages travel along the links one step at a time.',
+    see: 'https://suvirbhargav.github.io/claymaid/', seeLabel: 'Try it',
+    code: 'https://github.com/suvirbhargav/claymaid', colour: 'sea',
+  },
+  {
+    id: 'new-year-2027', title: '2027 Happy New Year!', by: 'Happy New Year', who: 'https://github.com/mgreenwood1001',
+    what: 'A short clay New Year message, shared as a link only.',
+    see: 'https://files.catbox.moe/32wxds.mp4', seeLabel: 'Watch it', colour: 'butter',
   },
 ];
 

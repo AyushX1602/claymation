@@ -44,6 +44,7 @@ Pick the backdrop colour from the subject's world, desaturated: a pale sky blue 
 | `studio` | neutral, warm key from the front left, cool rim | characters, products, anything on a plain sweep |
 | `morning` | soft warm key, cool blue fill | outdoor days, gardens, ponds |
 | `golden` | low, orange key from the right, long shadows | evenings, cosy scenes, nostalgia |
+| `dusk` | low warm pink-orange key and rim, cool violet-blue fill | twilight, outdoor transitions between golden hour and night |
 | `overcast` | flat, soft, shadowless | calm, diagrammatic, small icons |
 | `rainy` | cool, soft, low contrast, slightly dim | wet days, grey skies, melancholy scenes. Pair with a blue-grey backdrop |
 | `underwater` | soft blue-green key straight above, dim cool fill, gentle contrast | fish and whale scenes. Pair with a deep blue-green backdrop |
@@ -95,6 +96,10 @@ A low camera (`dir` y around 0.3 to 0.5 of z) feels like looking into a diorama 
 The window is measured at the target. Anything far behind it looks smaller and leaves room at the sides, and anything in front grows past the edges. After the first render, look at the four edges and the strip of floor in front: if one is empty, either move the window (a lower or nearer target, a narrower width) or put something there. That is the most common fault of a first render.
 
 For a tall frame made on purpose (a reel or a story), turn the set so long things run diagonally away from the camera rather than straight across: put everything in one group and rotate it (`world.rotation.y = -0.4`). Let the ends run off the frame. Keep the subject in the upper middle, and leave the empty backdrop above it for captions (snail-log).
+
+### Preview frames for 9:16
+
+Before rendering a full reel, render the opening, middle and end frames with `--size reel --still 0`, `--still` at half the scene length, and `--still end`. Add a fourth frame at the main action if it peaks elsewhere. In every frame, keep the subject and any words away from the top, bottom and right edges, where captions and buttons sit in social apps. Check that the focus band falls on the eyes or the action. If the subject drifts into a margin in only one frame, fix the framing or the movement for that beat rather than shrinking the whole set.
 
 ## The lens: `meta.lens`
 

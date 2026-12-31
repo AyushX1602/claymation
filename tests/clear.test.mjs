@@ -30,4 +30,5 @@ test('without --clear every pixel is solid, and --clear says no to a film that c
   const { data } = PNG.sync.read(fs.readFileSync(path.join(tmp, 'paper.png')));
   for (let i = 3; i < data.length; i += 4) if (data[i] !== 255) assert.fail('a see-through pixel');
   assert.throws(() => run('--clear', '--mp4', '--out', path.join(tmp, 'no')), /--clear works with --still and --webp/);
+  assert.throws(() => run('--clear', '--mp4-fps=30', '--out', path.join(tmp, 'no')), /--clear works with --still and --webp/);
 });
