@@ -186,6 +186,8 @@ const heart = kit.logo('M12 21C5 15 2 11 2 7.5A4.5 4.5 0 0 1 12 5a4.5 4.5 0 0 1 
 
 Clay that bends its own points, like a `doodle()` that squashes and waves or the waves of a `sea()`, comes out in one pose. Add `--shapes` (`shapes: true` in code) and every shape it takes goes into the file as a glTF morph target, switched on twos like the rest. A shape that comes back is stored once, and pieces that keep their shape add nothing. It makes a big file: the 8 second doodle scene goes from 9 MB to 213 MB, so keep the loop short. The colours stay those of the resting pose, foam on a sea included, and a sea made with `gpu: true` stays flat, because only the shader knows its waves.
 
+`--shapes` works on the loop that `--glb` writes: without `--glb`, or with `--at`, it does nothing. It follows plain meshes only. Skinned and instanced meshes, meshes that already have morph targets of their own, and geometry whose positions or normals are interleaved or not plain `Float32Array`s export as they do without it, and so does a mesh that gets new geometry each frame.
+
 ## Running the examples yourself
 
 The browser needs nothing installed. Open the [live demos](https://fournarin.github.io/claymation/), or serve the assets folder and open a page:
