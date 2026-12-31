@@ -218,9 +218,9 @@ const contrast = (name) => (name === 'liquorice' ? 'bone' : 'liquorice');
 // Hair comes down round a face, where a head only stands on its body.
 const wraps = (t, l) => { const [a, b, c, d] = spanOf(t.points), [x0, y0, x1, y1] = spanOf(l.points); return d > y1 && min(d, y1) - max(b, y0) > (d - b) * 0.3 && min(c, x1) - max(a, x0) > (x1 - x0) * 0.6; };
 const hollow = ({ points: p }) => { const [a, b, c, d] = spanOf(p); return Math.abs(p.reduce((s, [x, y], i) => { const [u, v] = p[(i + 1) % p.length]; return s + x * v - u * y; }, 0)) / 2 < (c - a) * (d - b) * 0.5; };
-// The body, which gets the face: the one under a head of hair, else the middle of a flower, else the highest of the big closed shapes, else the longest line.
+// The body, which gets the face: the one under a head of hair, else the middle of a flower, else the highest of the big closed shapes that is no hat, else the longest line.
 function raise(all) {
-  const lines = mend(colourIn(all), contrast), closed = lines.filter((l) => l.closed), biggest = max(0, ...closed.map((l) => sizeOf(l.points))), heads = closed.filter((l) => sizeOf(l.points) > biggest * 0.45 && !closed.some((o) => o !== l && holds(o, l)));
+  const lines = mend(colourIn(all), contrast), closed = lines.filter((l) => l.closed), biggest = max(0, ...closed.map((l) => sizeOf(l.points))), heads = closed.filter((l) => sizeOf(l.points) > biggest * 0.45 && !closed.some((o) => o !== l && (holds(o, l) || kit.isHat(l.points, o.points))));
   const top = (l) => spanOf(l.points)[3], bulk = heads.reduce((a, l) => (!a || sizeOf(l.points) > sizeOf(a.points) ? l : a), null), [, low, , high] = bulk ? spanOf(bulk.points) : [];
   const above = (l) => l === bulk || (spanOf(l.points)[1] + top(l)) / 2 > low + (high - low) * 0.78;       // a fish's tail is as high as the fish, but it is no head
   const middle = heads.find((l) => closed.filter((o) => o !== l && near(o, l)).length > 3), hairy = heads.find((l) => heads.some((t) => t !== l && wraps(t, l) && !lines.some((o) => holds(t, o)) && (hollow(t) || lines.some((o) => holds(l, o))))), body = hairy ?? middle ?? (heads.length ? heads.filter(above).reduce((a, l) => (top(l) > top(a) ? l : a)) : lines.reduce((a, l) => (sizeOf(l.points) > sizeOf(a.points) ? l : a)));
@@ -312,6 +312,27 @@ function smooth(b, { r, path: [{ p }] }) {
     b.d.marks.splice(at, 1); b.d.done.splice(b.d.done.findIndex((o) => same(o.mark)), 1); b.ops.splice(b.ops.indexOf(op), 1); history.splice(history.findLastIndex((q) => q.b === b && !q.made && !q.back), 1);
   }
 }
+// Which piece wears the face is a guess, and the button beside the sticker box is for when it is wrong: press it, tap a piece.
+const facer = $('#faces'); let choosing = false;
+const wearers = () => beings.filter((b) => !b.guest && b.ops.length < MOST_OPS && b.d.seats().length > 1);
+function chooseFace(on) {
+  choosing = on; facer.setAttribute('aria-pressed', String(on)); facer.lastElementChild.textContent = on ? 'Done' : 'Face'; canvas.classList.toggle('choosing', on);
+  for (const b of beings) if (!moving(b)) { if (on) b.life.freeze({ sway: 0, squash: 1 }); else b.life.hold = null; }      // they hold still for it
+  if (on) { box.let(); note('Tap the piece that should have the face.'); } else hush();
+}
+function wearFace(b, x, y) {
+  const op = { face: [x, y] }; if (!b.d.faceAt(x, y)) return note('No room for a face there. Try another piece.');
+  chooseFace(false); did(b, op); b.life.play('giggle'); plop(); say('The face has moved.'); refresh();
+}
+if (facer) {
+  facer.onclick = () => { begin(); chooseFace(!choosing); };
+  addEventListener('keydown', (e) => {
+    if (!choosing || open) return; if (e.key === 'Escape') { chooseFace(false); return facer.focus(); }
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key], b = wearers().at(-1); if (!step || !b || document.activeElement !== facer) return;
+    // Without a finger to point with, the arrows go round the pieces of whoever was drawn last.
+    e.preventDefault(); const all = b.d.seats(), p = all[(all.indexOf(b.d.head ?? b.d.body) + step + all.length) % all.length], at = b.d.middleOf(p); wearFace(b, ...at); chooseFace(true);
+  });
+}
 function poke(e, h) {
   const { b } = h, size = max(b.d.width, b.d.height), r = min(0.17, 0.07 + size * 0.07);
   const mark = { r, depth: r * 0.32, path: [atRest(h)], most: min(r * 0.55, size * 0.09) }; b.script = null; b.life.at[1] = b.up; smooth(b, mark);
@@ -386,6 +407,10 @@ const eventsOf = (e) => { const list = e.getCoalescedEvents?.() ?? []; return li
 canvas.addEventListener('pointerdown', (e) => {
   if (e.button || hand) return;
   canvas.setPointerCapture(e.pointerId); pointer = e; seenPointer = performance.now(); begin(); hush(); lieDown();
+  if (choosing) {
+    const t = touched(e); if (!t || t.b.guest) return chooseFace(false);
+    if (t.piece?.trace && !t.stuck) wearFace(t.b, ...atRest(t).p.slice(0, 2)); return;                                                       // a tap on the face it has changes nothing
+  }
   const held = sheet.length ? null : waiting(onSheet(e)), h = sheet.length || held ? null : touched(e);                                   // a drawing that is not finished goes on, whoever is behind it
   busyDrawing(); if (h) h.b.guest = false; box.let(); if (h?.stuck) { hand = box.grab(e, h); return; }
   const eye = h && !h.piece && h.b.ops.length < MOST_OPS ? h.b : null;                  // a tap on an eye is a poke in it, a line from there is a drawing
@@ -461,7 +486,7 @@ soundButton.onclick = () => { setSound(!soundOn()); nameSound(); }; nameSound();
 
 const recipe = () => beings.map(({ seed, ops }) => ({ seed, ops }));
 let keeper = null;                                   // keep.js, once it is here
-const store = () => { const who = recipe(); keeper?.drawnOn(); history.length = min(history.length, 200); window.history.replaceState(null, '', who.length ? '#' + encode(who) : location.pathname + location.search); storeSet('mine', location.hash); $('#keep').disabled = !who.length; $('#clear').disabled = !who.length; $('#undo').disabled = !history.length; tell(); };
+const store = () => { const who = recipe(); keeper?.drawnOn(); history.length = min(history.length, 200); window.history.replaceState(null, '', who.length ? '#' + encode(who) : location.pathname + location.search); storeSet('mine', location.hash); $('#keep').disabled = !who.length; $('#clear').disabled = !who.length; $('#undo').disabled = !history.length; if (facer) { facer.hidden = !wearers().length; if (facer.hidden && choosing) chooseFace(false); } tell(); };
 const HINTS = ['Your turn. Draw anything.', 'Pull its head. Poke its tummy.', 'Give it legs, or draw it a friend.', ''];
 let noting = 0; const note = (t) => { clearTimeout(noting); $('#hint').textContent = t; say(t); noting = setTimeout(() => { noting = 0; tell(); }, 6000); };
 // Who leads the film: the last one drawn, unless it is a small thing beside somebody big. A link keeps the order it was sent with.

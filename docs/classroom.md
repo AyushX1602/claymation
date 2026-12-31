@@ -25,6 +25,7 @@ No idea what to draw? **Draw one for me** (on a phone, **Draw one**) shows how o
 
 | What happens | What to do |
 | --- | --- |
+| The face is on the wrong part | Press **Face** under **Stickers**, then tap the part that should have it. The button shows once a creature has more than one part. |
 | A finger on the creature squashes it instead of drawing | That is how clay behaves. To draw a line, start on the empty paper. |
 | A line sticks to a creature, or two friends come out as one | Press **Undo** and leave more space. |
 | The clay rises before the drawing is finished | Draw the next line right away, touching it, or press **Undo** and try again. |

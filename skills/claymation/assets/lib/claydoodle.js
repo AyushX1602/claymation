@@ -284,6 +284,20 @@ function isEven(s) {
   return same > all * 0.9;
 }
 
+// A hat is no head: flat and widest at the bottom, narrower above, on top of something rounder that is about its size or
+// bigger. points and under are closed outlines, y up. A brim, a cone, a bowler and the roof of a house all count. What
+// is under it may not be such a shape itself, or a fir tree would be a pile of hats.
+const hatShape = (points) => {
+  const ys = points.map((p) => p[1]), y0 = min(...ys), h = max(...ys) - y0; if (!(h > 0)) return false;
+  const wide = (k) => { const y = y0 + h * k, xs = []; points.forEach(([x, v], i) => { const [a, b] = points[(i + 1) % points.length]; if ((v > y) !== (b > y)) xs.push(x + (a - x) * (y - v) / (b - v)); }); return xs.length ? max(...xs) - min(...xs) : 0; };
+  const low = max(...[0.04, 0.08, 0.14, 0.2].map(wide)), most = max(...Array.from({ length: 12 }, (_, i) => wide((i + 0.5) / 12)));
+  return low > most * 0.9 && wide(0.06) > most * 0.7 && wide(0.7) < low * 0.82;
+};
+export function isHat(points, under) {
+  const size = (p) => { const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]); return [min(...xs), min(...ys), max(...xs), max(...ys)]; }, [a, b, c, d] = size(points), [x0, y0, x1, y1] = size(under), mid = (a + c) / 2, tall = y1 - y0;
+  return b > y0 + tall * 0.55 && b < y1 + tall * 0.25 && d > y1 && mid > x0 + (x1 - x0) * 0.1 && mid < x1 - (x1 - x0) * 0.1 && area(points) < area(under) * 1.25 && hatShape(points) && !hatShape(under);
+}
+
 // Where a face goes: on the head if there is one, else high up where the clay is thick enough to hold two eyes.
 function facePlace(s, taken = () => false) {
   let best = null; const [x0, y0, x1, y1] = s.bounds, rBody = sqrt(s.peak), nose = noseOf(s), even = isEven(s), centre = even ? 4 : 0.22;
@@ -780,7 +794,7 @@ export function doodle(strokes = [], { seed = 1, line = 0.055, eyes = true, gpu 
   // were drawn, as big and in the same colours; the line under them stays its mouth. Anything else, a door or a button, is left in view.
   // Somebody who drew the body first has the face move to the head when that is drawn: a round thing of its own, up at one end.
   const headPiece = () => { const all = d.pieces.filter((p) => {
-    if (p === body || !p.swell || p.on) return false; const [x0, y0, x1, y1] = p.swell.bounds, [a, b, c, e] = body.swell.bounds, w = x1 - x0, h = y1 - y0;
+    if (p === body || !p.swell || p.on || d.pieces.some((q) => q !== p && q.swell && isHat(p.trace, q.trace))) return false; const [x0, y0, x1, y1] = p.swell.bounds, [a, b, c, e] = body.swell.bounds, w = x1 - x0, h = y1 - y0;
     return (y0 + y1) / 2 > b + (e - b) * 0.62 && w < h * 1.8 && h < w * 1.8 && w * h > (c - a) * (e - b) * 0.12 && w * h < (c - a) * (e - b) * 1.2 && area(p.trace) > w * h * 0.5;       // hair is hollow underneath
   }); return all.length === 1 ? all[0] : undefined; };                                     // two or three alike are ears or petals
   // Hair that was drawn first is the body, but the face goes on what is under it.
@@ -788,7 +802,11 @@ export function doodle(strokes = [], { seed = 1, line = 0.055, eyes = true, gpu 
     const solid = (p) => { const [a, b, c, e] = p.swell.bounds; return area(p.trace) / ((c - a) * (e - b)); }; if (!body.swell || solid(body) > 0.5) return undefined;
     return d.pieces.filter((p) => p !== body && p.swell && !p.on && solid(p) > 0.6 && area(p.trace) > area(body.trace) && over(body, p) > 0.15).sort((a, b) => area(b.trace) - area(a.trace))[0];
   };
+  // Somebody has said which piece it is: then nothing else is asked.
+  let seated = null;
+  const seats = () => d.pieces.filter((p) => p.swell && (p === body || p === seated || (p.mesh.visible && area(p.trace) > area(body.trace) * 0.06)));
   const drawnFace = () => {
+    if (seated) return { ...(faceOn(seated) ?? { taken: d.pieces.filter((p) => p.on === seated) }), on: seated === body ? undefined : seated };
     const bald = underHair(), other = bald ?? headPiece(), seat = bald ?? body;
     for (const host of [other, body, ...d.pieces.filter((p) => p !== body && p !== other && p.swell && !p.on)]) {
       const f = host && faceOn(host); if (!f) continue;
@@ -1023,6 +1041,19 @@ export function doodle(strokes = [], { seed = 1, line = 0.055, eyes = true, gpu 
     d.pose();
   };
 
+  // Give the face to the piece at (x, y), in the creature's own space. Returns false where there is nothing to wear it,
+  // or where eyes out of the sticker box are the face already.
+  d.seats = () => (body?.swell && eyes && !d.stuck.some((s) => STICKERS[s.sticker].how === 'eyes') ? seats() : []);
+  d.faceAt = (x, y) => {
+    let at = null, z = 0; for (const p of d.seats()) { const h = p.surface(x, y); if (h > 0 && h >= z) { z = h; at = p; } } if (!at) return false;
+    d.done.push({ seat: seated }); seated = at; reface(); settleAll(); refit(); d.pose(); return true;
+  };
+  // A place on a piece that nothing in front of it covers.
+  d.middleOf = (p) => {
+    const [x0, y0, x1, y1] = p.swell.bounds; let best = null, most = 0;
+    for (let j = 1; j < 16; j++) for (let i = 1; i < 16; i++) { const x = x0 + (x1 - x0) * i / 16, y = y0 + (y1 - y0) * j / 16, h = p.surface(x, y); if (h > most && !d.seats().some((q) => q !== p && q.surface(x, y) > h)) { most = h; best = [x, y]; } }
+    return best ?? [(x0 + x1) / 2, (y0 + y1) / 2];
+  };
   d.mark = (m) => { d.marks.push(m); d.done.push({ mark: m }); d.remark(); return m; };
   d.remark = () => { bent = ''; posed++; for (const p of [...d.pieces, ...d.stuck.flatMap((s) => s.lumps)]) { remark(p); if (gpu) rest(p); } };
 
@@ -1205,6 +1236,7 @@ export function doodle(strokes = [], { seed = 1, line = 0.055, eyes = true, gpu 
     if (last.mark) { d.marks.splice(d.marks.indexOf(last.mark), 1); d.remark(); }
     if (last.pull) { d.pulls.splice(d.pulls.indexOf(last.pull), 1); build(body); refit(); settleAll(); }
     if (last.stuck) d.unstick(last.stuck);
+    if ('seat' in last) { seated = last.seat; reface(); settleAll(); refit(); }
     if (last.piece) { hull.remove(last.piece.mesh); last.piece.mesh.geometry.dispose(); last.piece.mesh.material.dispose(); d.pieces.splice(d.pieces.indexOf(last.piece), 1); refit(); reface(); settleAll(); }
     d.pose(); return true;
   };

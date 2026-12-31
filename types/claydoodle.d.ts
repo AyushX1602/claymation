@@ -32,6 +32,12 @@ export interface Doodle {
   /** Pull a limb out of the body along a path. done melts it in. */
   pull(path: Point[], done?: boolean): void;
   mark(m: FingerMark): FingerMark;
+  /** Give the face to the piece of clay at (x, y). False where there is nothing to wear it, or where sticker eyes are the face. */
+  faceAt(x: number, y: number): boolean;
+  /** The pieces that can wear the face. */
+  seats(): PieceOfDoodle[];
+  /** A place on such a piece that no other covers, for faceAt(). */
+  middleOf(piece: PieceOfDoodle): Point;
   /** Press a ready-made piece on: glasses, a hat, a star. Eyes and a mouth become its face. fitting() says where one belongs. */
   stick(piece: StickerPlace & { sticker: StickerName }): Stuck;
   restick(piece: Stuck, change?: Partial<StickerPlace>): void;
@@ -67,6 +73,8 @@ export declare const STICKERS: Record<StickerName, { how: 'lay' | 'wear' | 'pair
 export declare const REST: DoodlePose;
 /** Whether a line ends near enough to where it began to be a filled shape. */
 export declare function isClosed(points: Point[]): boolean;
+/** Whether one closed line is a hat on another, so that the face goes under it. */
+export declare function isHat(points: Point[], under: Point[]): boolean;
 /** Even, smoothed points along a hand-drawn line, with its corners kept. */
 export declare function tidy(points: Point[], step?: number): Point[];
 export declare function doodle(strokes?: { points: Point[]; color?: number; width?: number }[], options?: { seed?: number; line?: number; eyes?: boolean; /** Bend in the vertex shader: a pose costs a few numbers, not every point. */ gpu?: boolean }): Doodle;

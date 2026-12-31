@@ -5,7 +5,7 @@
 //
 // The scene draws each line in crayon, lets it swell into clay, drops it on the table and leaves it to itself. ops are
 // what was done to a creature, in order: stroke (a drawn line), limb (clay pulled out of the body), mark (a finger
-// dent or groove) or sticker (a ready-made piece of clay, see lib/claystickers.js). Points are in world units, y up, with the table at y = 0.
+// dent or groove), sticker (a ready-made piece of clay, see lib/claystickers.js) or face (a place on the piece that wears it). Points are in world units, y up, with the table at y = 0.
 // A stroke may have a width, 1 for an ordinary line.
 
 export const COLORS = { tomato: 0xdb3f28, mustard: 0xf0ae27, leaf: 0x4b9a4a, sky: 0x3b84cc, plum: 0x7a4690, pink: 0xf08fa9, bone: 0xe2cda4, liquorice: 0x2e2b30 };
@@ -59,6 +59,7 @@ const length = (p) => p.reduce((s, [x, y], i) => s + (i ? Math.hypot(x - p[i - 1
 export function perform(d, op) {
   if (op.stroke) return d.add({ points: op.stroke, color: colorOf(op.color), width: op.width, local: d.pieces.length > 0 });
   if (op.limb) return d.pull(op.limb, true);
+  if (op.face) return d.faceAt(...op.face);
   if (op.sticker) return d.stick({ ...op, color: colorOf(op.color) });
   return d.mark(op.mark);
 }

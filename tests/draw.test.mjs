@@ -470,3 +470,24 @@ test('letters spell a word on the tummy: in a row, below the eyes, in two rows w
   const ops = [{ stroke: ring(0.6), color: 'sky' }, { sticker: 'Z', at: [0, 0.4], size: 0.2, turn: 0 }, { sticker: 'n0', at: [0.2, 0.4], size: 0.2, turn: 0, color: 'leaf' }];
   assert.deepEqual(decode(encode([{ seed: 2, ops }]))[0].ops.map((o) => o.sticker), [undefined, 'Z', 'n0']); d.dispose();
 });
+
+test('a hat is no head: the face goes under it, whichever was drawn first, and a head keeps its own', () => {
+  const ring = (x, y, r) => Array.from({ length: 40 }, (_, i) => [x + r * Math.sin(i / 39 * 2 * Math.PI), y + r * Math.cos(i / 39 * 2 * Math.PI)]);
+  const along = (p) => p.slice(1).flatMap((q, i) => Array.from({ length: 8 }, (_, k) => [p[i][0] + (q[0] - p[i][0]) * k / 8, p[i][1] + (q[1] - p[i][1]) * k / 8])).concat([p.at(-1)]);
+  const tophat = (y, h, w, brim) => along([[-brim, y], [-w, y + 0.06], [-w, y + h], [w, y + h], [w, y + 0.06], [brim, y], [-brim, y]]), cone = (y, h, w) => along([[-w, y], [0, y + h], [w, y], [-w, y]]);
+  const body = ring(0, 0.5, 0.5), head = ring(0, 1.3, 0.34), wearer = (...lines) => { const d = kit.doodle(lines.map((points) => ({ points, color: 0x3b84cc })), { seed: 3 }), at = d.pieces.indexOf(d.head ?? d.body); d.dispose(); return at; };
+  assert.equal(wearer(body, tophat(0.95, 0.7, 0.29, 0.44)), 0, 'a big top hat'); assert.equal(wearer(body, tophat(0.95, 0.35, 0.2, 0.32)), 0, 'a small one');
+  assert.equal(wearer(body, head, tophat(1.55, 0.58, 0.23, 0.39)), 1, 'a body, a head and a hat'); assert.equal(wearer(body, cone(0.95, 0.75, 0.31)), 0, 'a party hat');
+  assert.equal(wearer(body, head), 1, 'a round head on a body'); assert.equal(wearer(body, along([[-0.28, 0.95], [-0.28, 1.5], [0.28, 1.5], [0.28, 0.95], [-0.28, 0.95]])), 1, 'a square head');
+  assert.ok(!kit.isHat(body, tophat(0.95, 0.7, 0.29, 0.44)) && !kit.isHat(cone(0.6, 0.6, 0.4), cone(0, 0.8, 0.6)), 'a body is no hat, and a fir tree is no pile of hats');
+});
+
+test('the face goes to the piece that was picked, comes back with undo, and travels in a link and in the code', async () => {
+  const square = (x, y, r) => [[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r], [x - r, y - r]], who = [{ seed: 5, ops: [{ stroke: square(0, 0.5, 0.5), color: 'sky' }, { stroke: square(0, 0.8, 0.3).map(([x, y]) => [x, y + 0.45]), color: 'tomato' }] }];
+  const make = (ops) => { const d = kit.doodle([], { seed: 5 }); ops.forEach((o) => scene.perform(d, o)); return d; }, wears = (d) => d.pieces.indexOf(d.head ?? d.body);
+  const d = make(who[0].ops), was = wears(d), other = d.seats().find((p) => d.pieces.indexOf(p) !== was), at = d.middleOf(other);
+  assert.equal(d.faceAt(9, 9), false, 'there is nothing out there'); assert.ok(d.faceAt(...at)); assert.notEqual(wears(d), was); assert.ok(d.eyes.length);
+  const now = wears(d); d.undo(); assert.equal(wears(d), was);
+  who[0].ops.push({ face: at }); const back = decode(encode(who)); assert.ok(back[0].ops[2].face); assert.equal(wears(make(back[0].ops)), now); assert.match(sceneCode(who), /\{ face: \[/);
+  d.stick({ sticker: 'eyes', ...kit.fitting(d, 'eyes') }); assert.equal(d.seats().length, 0, 'eyes out of the box are the face already');
+});
