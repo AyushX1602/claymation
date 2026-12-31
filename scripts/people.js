@@ -28,7 +28,7 @@ export const PEOPLE = {
   CabbageCannon: { color: 0x9bd07c, ears: 'none', does: 'cabbage', thing: 0xf0563c, did: 'Space plays the playground, comma and full stop step a frame', pr: [119] },
   ruchipotamsetti: { color: 0x2f7355, ears: 'round', does: 'candle', thing: 0xffc23d, did: 'A candle light, low and warm with long shadows, and @ % = clay letters', pr: [121, 236] },
   arry043: { color: 0xf6efe2, ears: 'round', does: 'sweep', thing: 0xf0b63c, did: 'A Clear button for the playground console, and a turtle to draw', pr: [127, 230] },
-  AyushX1602: { color: 0xa39a35, ears: 'cat', does: 'balloon', thing: 0xff5a2b, did: 'How to put the island on a Svelte page, and Greek gift cards', pr: [132, 278] },
+  AyushX1602: { color: 0xa39a35, ears: 'cat', does: 'balloon', thing: 0xff5a2b, did: 'How to put the island on a Svelte page, and Greek gift cards', pr: [132, 278, 321] },
   wooruang: { color: 0x2463b8, ears: 'none', does: 'penguin', thing: 0xf6a12c, did: 'A shared film says hello in Korean', pr: [138] },
   rohith200589: { color: 0x4b4957, ears: 'round', does: 'coin', thing: 0xf5b72e, did: 'Clay letters can spell $ € £ ¥, Pad Hop pauses when the tab is hidden, creatures can cheer, and a campfire scene for the playground', pr: [139, 166, 232, 275] },
   'rickyjohndeluna-sys': { color: 0x17b4cf, ears: 'frog', does: 'ball', thing: 0xf2503b, did: 'The bouncing ball and the little rocket, two scenes to try in the playground', pr: [156, 177] },
@@ -46,12 +46,12 @@ export const PEOPLE = {
   'aaxb360-star': { color: 0x11707f, ears: 'none', does: 'octopus', thing: 0xf2705a, did: 'READMEs in three more languages, gift cards in six, a cactus, snowman and octopus to draw, rain and flower scenes, a shy act and sticker tooltips', pr: [] },
   Ankitkumar1141: { color: 0x4e67ad, ears: 'none', does: 'owl', thing: 0xc27d3a, did: 'An owl for "Draw one for me"', pr: [274] },
   PallaviBobde: { color: 0x8662b8, ears: 'cat', does: 'cake', thing: 0xee8ca4, did: 'A birthday cake scene for the playground, 12 and 15 fps poses packed into a 30 fps MP4, and a safe zone guide for TikTok, Reels and Shorts in the stage viewer', pr: [277, 326, 327] },
-  PhysBY: { color: 0x3a8f8a, ears: 'cat', does: 'dino', thing: 0xf08a24, did: 'A cat and a dog for "Draw one for me", and a steady button test with reduced motion', pr: [292, 298, 307] },
+  PhysBY: { color: 0x3a8f8a, ears: 'cat', does: 'dino', thing: 0xf08a24, did: 'A cat and a dog for "Draw one for me", and a steady button test with reduced motion', pr: [292, 298, 307, 331, 335] },
   'Puneet-S16': { color: 0xf2b84b, ears: 'long', does: 'light', thing: 0xf2a65a, did: 'A dusk light preset', pr: [295] },
   '42potatohead': { color: 0x8a9a5b, ears: 'round', does: 'ball', thing: 0x4a4f63, did: 'A moon relay rover scene for the playground', pr: [300] },
   dharamdan01: { color: 0xd94f7a, ears: 'frog', does: 'cheer', thing: 0xf7b92b, did: 'A spin act for clay creatures', pr: [302] },
   hdphuc201: { color: 0x3c7fbf, ears: 'none', does: 'save', thing: 0x3657a8, did: '"Keep it" doodles posed in the vertex shader', pr: [306] },
-  'Hritik-Kumar-dev': { color: 0x6aa84f, ears: 'long', does: 'list', thing: 0xfff6e8, did: 'The package test reads what npm 12 prints', pr: [309] },
+  'Hritik-Kumar-dev': { color: 0x6aa84f, ears: 'long', does: 'list', thing: 0xfff6e8, did: 'The package test reads what npm 12 prints', pr: [309, 322, 324, 333] },
   Saksham576: { color: 0xb06ad0, ears: 'round', does: 'frames', thing: 0x343a55, did: 'A 9:16 preview frame checklist for reel clips', pr: [325] },
   you: { color: 0xcfc3b4, ears: 'none', does: 'peek' },                                    // the lump that is still waiting for somebody
 };
