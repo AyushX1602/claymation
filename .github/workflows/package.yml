@@ -1,0 +1,27 @@
+name: Package
+
+# Packs the npm package, installs it in an empty folder and makes the README's bunny with it. It runs on every pull
+# request, a change to the README alone included, because the README's own code is what it tries.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install ffmpeg for the film
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Install the type checker
+        run: npm install --omit=optional --legacy-peer-deps --no-audit --no-fund
+      - name: Pack it, install it and try it
+        run: node scripts/try-package.mjs
