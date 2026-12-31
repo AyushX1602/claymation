@@ -284,3 +284,69 @@ test('baking bends the mouths that are hidden too, as an animated export shows o
   for (const [name, m] of Object.entries(cpu.mouths)) { const { same, most } = against(gpu.mouths[name].mesh, m.mesh); assert.ok(same && most < 0.02, `the ${name} mouth`); }
   cpu.dispose(); gpu.dispose();
 });
+
+test('updating finger marks in place matches a fresh recompute and does not rebuild clayPull', () => {
+  let live = 0; const { createBuffer, deleteBuffer } = gl;
+  gl.createBuffer = function () { live++; return createBuffer.call(this); }; gl.deleteBuffer = function (b) { live--; return deleteBuffer.call(this, b); };
+  try {
+    const fresh = (marks) => {
+      const d = pulled(true);
+      for (const m of marks) d.mark({ ...m, path: m.path.map((q) => ({ p: [...q.p], n: [...q.n] })) });
+      return d;
+    };
+    const d = pulled(true); draw(d, { sway: 0.3 }); const buffersBefore = live;
+    const pull = d.body.mesh.geometry.attributes.clayPull, pullBefore = pull.version;
+    const rest = d.body.mesh.geometry.attributes.clayRest;
+    const m1 = { r: 0.1, depth: 0.032, path: [{ p: [0.18, 0.58, +d.top(0.18, 0.58).toFixed(3)], n: [0, 0, 1] }] };
+    const m2 = { r: 0.09, depth: 0.028, path: [{ p: [0.24, 0.62, +d.top(0.24, 0.62).toFixed(3)], n: [0, 0, 1] }] };
+    let restVer = rest.version;
+    d.mark(m1); draw(d, { sway: 0.3 });
+    assert.ok(rest.version > restVer, 'clayRest updates on first mark'); restVer = rest.version;
+    m1.depth = 0.05; d.remark(); draw(d, { sway: 0.3 });
+    assert.ok(rest.version > restVer, 'clayRest updates when mark deepens'); restVer = rest.version;
+    d.mark(m2); draw(d, { sway: 0.3 });
+    assert.ok(rest.version > restVer, 'clayRest updates on overlapping mark'); restVer = rest.version;
+    assert.equal(pull.version, pullBefore, 'clayPull is not rebuilt or re-uploaded for marks');
+    const ref = fresh([m1, m2]);
+    let maxPos = 0, maxNrm = 0;
+    for (let i = 0; i < d.body.shape.length; i++) {
+      maxPos = Math.max(maxPos, Math.abs(d.body.shape[i] - ref.body.shape[i]));
+      maxNrm = Math.max(maxNrm, Math.abs(d.body.shapeN[i] - ref.body.shapeN[i]));
+    }
+    assert.ok(maxPos < 1e-5, `position diff ${maxPos}`);
+    assert.ok(maxNrm < 1e-5, `normal diff ${maxNrm}`);
+    d.undo(); draw(d, { sway: 0.3 });
+    assert.equal(pull.version, pullBefore, 'clayPull stays untouched on undo');
+    assert.ok(rest.version > restVer, 'clayRest updates on undo');
+    const refAfterUndo = fresh([m1]);
+    for (let i = 0; i < d.body.shape.length; i++) {
+      assert.ok(Math.abs(d.body.shape[i] - refAfterUndo.body.shape[i]) < 1e-5, `pos after undo at ${i}`);
+      assert.ok(Math.abs(d.body.shapeN[i] - refAfterUndo.body.shapeN[i]) < 1e-5, `nrm after undo at ${i}`);
+    }
+    assert.equal(live, buffersBefore, 'no leaked WebGL buffers');
+    ref.dispose(); refAfterUndo.dispose(); d.dispose();
+  } finally { gl.createBuffer = createBuffer; gl.deleteBuffer = deleteBuffer; }
+});
+
+test('a sticker that is moved, resized or arranged takes its bounds along, and a ray finds it there', () => {
+  const ray = new THREE.Raycaster(), p = new THREE.Vector3(), n = new THREE.Vector3();
+  const d = kit.doodle([{ points: ring(0.5, 48, 0.75), color: 0xd9472f }], { seed: 5, gpu: true }), s = d.stick({ sticker: 'star', at: [-0.25, 0.6], size: 0.2 });
+  const check = (what) => {
+    d.group.updateMatrixWorld(true); d.bake();
+    for (const { mesh: m } of s.lumps) {
+      const { position: a, normal: b } = m.geometry.attributes, ball = m.geometry.boundingSphere; let front = 0, reach = 0; const middle = new THREE.Vector3();
+      for (let i = 0; i < a.count; i++) { middle.add(p.fromBufferAttribute(a, i)); if (b.getZ(i) > b.getZ(front)) front = i; } middle.divideScalar(a.count);
+      for (let i = 0; i < a.count; i++) { p.fromBufferAttribute(a, i); reach = Math.max(reach, p.distanceTo(middle)); assert.ok(ball.distanceToPoint(p) <= 1e-4, `${what}: a point is outside its bounds`); }
+      assert.ok(ball.radius < reach * 2, `${what}: bounds of ${ball.radius.toFixed(3)} round a sticker that reaches ${reach.toFixed(3)}`);
+      p.fromBufferAttribute(a, front); n.fromBufferAttribute(b, front); ray.ray.set(p.clone().addScaledVector(n, 0.5), n.clone().negate()); ray.ray.applyMatrix4(m.matrixWorld);
+      assert.ok(ray.intersectObject(m, false).length, `${what}: a ray finds it`);
+    }
+  };
+  check('where it was put');
+  d.restick(s, { at: [0.25, 0.95] }); check('moved');
+  d.restick(s, { size: 0.4 }); check('made larger');
+  d.arrange([[s, { at: [-0.1, 0.5], size: 0.15 }]]); check('arranged');
+  d.mark({ r: 0.1, depth: 0.03, path: [{ p: [-0.1, 0.5, +d.top(-0.1, 0.5).toFixed(3)], n: [0, 0, 1] }] }); check('with a mark on it');
+  d.restick(s, { at: [0.2, 0.9] }); check('moved away from the mark');
+  d.dispose();
+});
