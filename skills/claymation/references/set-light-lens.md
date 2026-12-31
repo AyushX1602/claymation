@@ -97,6 +97,10 @@ The window is measured at the target. Anything far behind it looks smaller and l
 
 For a tall frame made on purpose (a reel or a story), turn the set so long things run diagonally away from the camera rather than straight across: put everything in one group and rotate it (`world.rotation.y = -0.4`). Let the ends run off the frame. Keep the subject in the upper middle, and leave the empty backdrop above it for captions (snail-log).
 
+### Preview frames for 9:16
+
+Before rendering a full reel, render the opening, middle and end frames with `--size reel --still 0`, `--still` at half the scene length, and `--still end`. Add a fourth frame at the main action if it peaks elsewhere. In every frame, keep the subject and any words away from the top, bottom and right edges, where captions and buttons sit in social apps. Check that the focus band falls on the eyes or the action. If the subject drifts into a margin in only one frame, fix the framing or the movement for that beat rather than shrinking the whole set.
+
 ## The lens: `meta.lens`
 
 `claypost.js` adds the macro look after the light: a band in focus with the top and bottom going soft (tilt-shift), a vignette and fine grain.
