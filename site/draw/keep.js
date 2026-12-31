@@ -1,7 +1,7 @@
 // Taking it home: a film, a picture, a link or the code. The file arrives after the page can be drawn on.
 import { pageCode } from './recipe.js';
 import { GIFT } from './gift.js';
-import { PLACES, SHAPE, posed, sceneOf } from './places.js';
+import { PLACES, SHAPES, posed, sceneOf } from './places.js';
 
 const $ = (s) => document.querySelector(s);
 const SETS = { pond: 'lily-pond', hill: 'balloon-hill', hello: 'clay-letters' };
@@ -24,10 +24,11 @@ export function keep({ finish, recipe, encode, sceneCode, kit, given, still, foc
   const copy = async (text, done) => { try { await navigator.clipboard.writeText(text); return done; } catch { return `Could not copy. Here it is: ${text}`; } };
   // A fault in the code is no message for the person who drew: most likely a file did not arrive.
   const sorry = (e) => { if (!/^(Type|Syntax|Reference)Error$/.test(e.name)) return e.message; console.error(e); return tr('again', 'That did not work. Reload the page: your drawing will still be here.'); };
-  const films = {};                                                         // the films shot of this drawing, by place
-  let who = [], place = 'pond', asked = false, set = null, turn = 0, busy = false, lost = 0, building = false, pending = null, slow = 0;
+  const films = {};                                                         // the films shot of this drawing, by place and shape
+  let who = [], place = 'pond', shape = 'square', asked = false, set = null, turn = 0, busy = false, lost = 0, building = false, pending = null, slow = 0;
+  const cut = () => `${place} ${shape}`;
   const word = () => {
-    const f = films[place], later = tr('later', 'Saves when it is ready');
+    const f = films[cut()], later = tr('later', 'Saves when it is ready');
     filmButton.textContent = pending === 'film' ? later : f && sharable(f.blob, `x.${f.ext}`) ? tr('send', 'Send the film') : tr('film', 'Save the film');
     pictureButton.textContent = pending === 'picture' ? later : tr('picture', 'Save a picture'); $('#copyLink').textContent = tr('link', 'Copy the link'); retry.textContent = tr('retry', 'Try again');
   };
@@ -81,7 +82,7 @@ export function keep({ finish, recipe, encode, sceneCode, kit, given, still, foc
       if (order?.key === key && !order.over) { order.tell = (n) => { if (mine === turn) counted(n); }; if (order.made) counted(order.made); }
       const [{ studio }, show, from] = await Promise.all([import('./film.js'), PLACES[place]?.(), pieces]);
       if (mine !== turn) return; waiting('light'); await painted(); if (mine !== turn) return;                       // say so before the page is busy building it
-      const made = await studio(sceneOf(job, show, kit, { from }), SHAPE); if (mine !== turn) return made.done();
+      const made = await studio(sceneOf(job, show, kit, { from }, SHAPES[shape]), SHAPES[shape]); if (mine !== turn) return made.done();
       set = made; set.canvas.addEventListener('webglcontextlost', () => { if (mine === turn && lost++ < 3) build(); });        // a graphics card short of memory can drop a picture: make it again
       screen.replaceChildren(set.canvas); set.still(); if (!calm.matches) set.play(); building = false; ready();
       const wanted = pending; pending = null; word(); if (wanted) (wanted === 'film' ? filmButton : pictureButton).click();
@@ -101,8 +102,10 @@ export function keep({ finish, recipe, encode, sceneCode, kit, given, still, foc
     const all = [...new Intl.Segmenter().segment($('#word').value.replace(/\uFE0F/g, '').replace(/[ß’‘“”–—…❤💖💕]/gu, (c) => TWO[c]).toUpperCase().normalize('NFC'))].map((s) => s.segment), good = (c) => c === ' ' || kit.canSpell(c), lost = [...new Set(all.filter((c) => !good(c)))], text = all.filter(good).join('').replace(/ +/g, ' ').trim();
     $('#lost').textContent = lost.length ? `There is no clay letter for ${lost.slice(0, 6).join(' ')} yet.${text ? '' : ' It says HELLO until then.'}` : ''; return text || 'HELLO';
   };
-  const fileName = () => `my-clay-${place === 'hello' ? words().toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'words' : place}`;
-  let typing = 0; $('#word').oninput = () => { clearTimeout(typing); typing = setTimeout(() => { delete films.hello; build(); }, 700); };
+  // Whoever posts a tall one wants to know what it sounds like: somebody's feet at most.
+  const heard = (f) => (shape !== 'tall' || isGift() ? '' : f.sound ? ' You hear its steps and no music: add a song where you post it.' : ' It has no sound: add a song where you post it.');
+  const fileName = () => `my-clay-${place === 'hello' ? words().toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'words' : place}${shape === 'tall' ? '-vertical' : ''}`;
+  let typing = 0; $('#word').oninput = () => { clearTimeout(typing); typing = setTimeout(() => { for (const s of Object.keys(SHAPES)) delete films[`hello ${s}`]; build(); }, 700); };
   $('#word').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } };
 
   let key = '';
@@ -121,17 +124,18 @@ export function keep({ finish, recipe, encode, sceneCode, kit, given, still, foc
     const [title, back] = [$('#shelfName'), $('#close')].map((el) => { const was = el.textContent; return (t) => { el.textContent = t ?? was; }; });
     title(window.gift?.[0]); heading.lang = document.querySelector('.say h1').lang; if (document.querySelector('.say')?.dir === 'rtl') shelf.dir = 'rtl'; back(tr('back', 'Draw one back')); shelf.addEventListener('close', () => { title(); heading.lang = ''; shelf.removeAttribute('dir'); back(); document.documentElement.classList.remove('gift'); word(); }, { once: true }); show();
   }
+  for (const r of document.querySelectorAll('[name=shape]')) r.onchange = () => { shape = r.value; screen.classList.toggle('tall', shape === 'tall'); build(); };
   for (const r of document.querySelectorAll('[name=place]')) r.onchange = () => { place = r.value; asked = true; lead(); build(); };
   shelf.addEventListener('close', () => { turn++; clearTimeout(slow); pending = null; building = false; strike(); setOpen(false); if (!order || order.over) { worker?.terminate(); worker = null; } });
   $('#close').onclick = $('#cross').onclick = () => shelf.close(); shelf.onclick = (e) => { if (e.target === shelf) shelf.close(); };
   // Pressed before the set is up, a button says it will do it then, rather than doing nothing.
   const later = (what) => { if (!building) return false; pending = pending === what ? null : what; word(); return true; };
   filmButton.onclick = async () => {
-    if (later('film') || busy || !set) return; const mine = turn, ready = films[place]; busy = true; filmButton.setAttribute('aria-disabled', 'true');
+    if (later('film') || busy || !set) return; const mine = turn, ready = films[cut()]; busy = true; filmButton.setAttribute('aria-disabled', 'true');
     try {
       set.pause(); say('');
-      const f = films[place] ??= await set.film((p) => { if (mine !== turn) throw new Error('stopped'); filmButton.style.setProperty('--done', `${p * 100}%`); filmButton.textContent = `${tr('shooting', 'Shooting')} ${Math.round(p * 100)}%`; });
-      say(!ready && sharable(f.blob, `x.${f.ext}`) ? tr('tap', 'It is ready. One more tap sends it.') : await handOver(f.blob, `${fileName()}.${f.ext}`), ' People put theirs in ', '.');   // the share sheet needs a fresh tap
+      const f = films[cut()] ??= await set.film((p) => { if (mine !== turn) throw new Error('stopped'); filmButton.style.setProperty('--done', `${p * 100}%`); filmButton.textContent = `${tr('shooting', 'Shooting')} ${Math.round(p * 100)}%`; });
+      say(!ready && sharable(f.blob, `x.${f.ext}`) ? tr('tap', 'It is ready. One more tap sends it.') : await handOver(f.blob, `${fileName()}.${f.ext}`) + heard(f), ' People put theirs in ', '.');   // the share sheet needs a fresh tap
     } catch (e) { if (mine === turn) say(sorry(e)); } finally { filmButton.style.setProperty('--done', '0%'); filmButton.removeAttribute('aria-disabled'); if (mine === turn) { busy = false; word(); if (!calm.matches) set?.play(); } }
   };
   pictureButton.onclick = async () => { if (later('picture') || busy || !set) return; set.pause(); try { say(await handOver(await set.picture(), `${fileName()}.png`)); } catch (e) { say(e.message); } if (!calm.matches) set?.play(); };

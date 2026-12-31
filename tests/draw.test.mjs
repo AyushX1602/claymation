@@ -338,10 +338,10 @@ test('the site has three.js of its own, so a slow CDN cannot leave a page withou
 });
 
 test('a worker can sculpt a film ahead of the page, which then builds the very same scene without sculpting', async () => {
-  const home = path.join(out, fs.readdirSync(out).find((f) => f.startsWith('worker-'))), { sceneOf, sculptAll, SHAPE, PLACES } = await load(path.join(home, 'draw/places.js')), THREE = await load(path.join(out, 'three-0.162.0/build/three.module.min.js'));
+  const home = path.join(out, fs.readdirSync(out).find((f) => f.startsWith('worker-'))), { sceneOf, sculptAll, SHAPES, PLACES } = await load(path.join(home, 'draw/places.js')), THREE = await load(path.join(out, 'three-0.162.0/build/three.module.min.js'));
   const [a, b, c, e] = await Promise.all(['claykit', 'claytext', 'claydoodle', 'clayalive'].map((f) => load(path.join(home, `lib/${f}.js`)))), kit = { ...a, ...b, ...c, alive: e.alive, ACTS: e.ACTS };
   const job = { place: 'pond', who: [{ seed: 7, ops: [{ stroke: ring(0.5), color: 'sky' }, { limb: [[0.2, 0.6], [0.3, 0.2], [0.3, -0.1]] }] }] }, from = structuredClone(await sculptAll(job, kit)), show = await PLACES.pond();
-  const build = (work) => { const s = sceneOf(job, show, kit, work), scene = new THREE.Scene(); s.build({ THREE, kit, scene, camera: new THREE.PerspectiveCamera(30, 1, 0.25, 80), set: kit.claySet(scene, s.meta.set), aspect: 1, ...SHAPE, meta: s.meta }); const all = []; scene.traverse((o) => { if (o.isMesh) all.push(o.geometry.attributes.position); }); return all; };
+  const build = (work) => { const s = sceneOf(job, show, kit, work), scene = new THREE.Scene(); s.build({ THREE, kit, scene, camera: new THREE.PerspectiveCamera(30, 1, 0.25, 80), set: kit.claySet(scene, s.meta.set), aspect: 1, ...SHAPES.square, meta: s.meta }); const all = []; scene.traverse((o) => { if (o.isMesh) all.push(o.geometry.attributes.position); }); return all; };
   const work = { from }, t = performance.now(), ahead = build(work), quick = performance.now() - t, t2 = performance.now(), alone = build({}), slow = performance.now() - t2;
   assert.ok(from.length > 20); assert.equal(work.from, from, 'every piece came off the list'); assert.equal(work.pieces.length, from.length); assert.ok(quick < slow / 2, `${quick} ms against ${slow}`);
   assert.equal(ahead.length, alone.length); ahead.forEach((p, i) => assert.deepEqual(p.array, alone[i].array));
@@ -490,4 +490,20 @@ test('the face goes to the piece that was picked, comes back with undo, and trav
   const now = wears(d); d.undo(); assert.equal(wears(d), was);
   who[0].ops.push({ face: at }); const back = decode(encode(who)); assert.ok(back[0].ops[2].face); assert.equal(wears(make(back[0].ops)), now); assert.match(sceneCode(who), /\{ face: \[/);
   d.stick({ sticker: 'eyes', ...kit.fitting(d, 'eyes') }); assert.equal(d.seats().length, 0, 'eyes out of the box are the face already');
+});
+
+test('a tall film shows all of the square one inside what TikTok, Reels and Shorts leave free', async () => {
+  const home = path.join(out, fs.readdirSync(out).find((f) => f.startsWith('worker-'))), { sceneOf, SHAPES, PLACES } = await load(path.join(home, 'draw/places.js')), THREE = await load(path.join(out, 'three-0.162.0/build/three.module.min.js')), { tall, square } = SHAPES, page = fs.readFileSync(path.join(out, 'stage/index.html'), 'utf8'), covered = Object.fromEntries(['top', 'bottom', 'right'].map((k) => [k, +page.match(new RegExp(`--${k}: (\\d+)`))[1]]));
+  assert.deepEqual([tall.width, tall.height, square.width, square.height], [1080, 1920, 1080, 1080]);
+  const { left, top, size } = tall.safe; assert.ok(left >= 0 && top >= covered.top && left + size <= 1080 - covered.right && top + size <= 1920 - covered.bottom, 'the same margins as ?safezone');
+  const [a, b, c, e] = await Promise.all(['claykit', 'claytext', 'claydoodle', 'clayalive'].map((f) => load(path.join(home, `lib/${f}.js`)))), kit = { ...a, ...b, ...c, alive: e.alive, ACTS: e.ACTS };
+  const who = [{ seed: 7, ops: [{ stroke: ring(0.5), color: 'sky' }] }];
+  for (const place of Object.keys(PLACES)) {
+    const show = await PLACES[place]?.(), shot = (shape) => { const camera = new THREE.PerspectiveCamera(30, shape.width / shape.height, 0.25, 80), s = sceneOf({ place, who }, show, kit, {}, shape), scene = new THREE.Scene(); s.build({ THREE, kit, scene, camera, set: kit.claySet(scene, s.meta.set), aspect: shape.width / shape.height, meta: s.meta }); camera.updateMatrixWorld(); return camera; };
+    const [flat, high] = [shot(square), shot(tall)];
+    for (const [u, v] of [[-1, -1], [1, 1], [0.3, -0.6]]) {
+      const p = new THREE.Vector3(u, v, 0.9).unproject(flat).project(high), x = (p.x + 1) / 2 * 1080, y = (1 - p.y) / 2 * 1920;
+      assert.ok(Math.abs(x - (left + (u + 1) / 2 * size)) < 0.5 && Math.abs(y - (top + (1 - v) / 2 * size)) < 0.5, `${place}: ${x}, ${y}`);
+    }
+  }
 });
