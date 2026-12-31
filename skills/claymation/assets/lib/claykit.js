@@ -1380,10 +1380,18 @@ function occlusion(f, pos, nrm, { strength = 1, reach = 0.25, floor = null }) {
 
 const GLSL_NOISE = /* glsl */`
 float clayHash(vec3 p){ p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+// clayHash at the eight corners of a box, from a to b. A corner takes each of its numbers from one end or the other, so they
+// are worked out once here rather than eight times: the same values, in the order x, then y, for a.z and then for b.z.
+void clayHash8(vec3 a, vec3 b, out vec4 lo, out vec4 hi){
+  a = fract(a * 0.3183099 + vec3(0.71, 0.113, 0.419)) * 17.0; b = fract(b * 0.3183099 + vec3(0.71, 0.113, 0.419)) * 17.0;
+  vec4 x = vec4(a.x, b.x, a.x, b.x), y = vec4(a.yy, b.yy), xy = x * y, sum = x + y;
+  lo = fract(xy * a.z * (sum + a.z)); hi = fract(xy * b.z * (sum + b.z));
+}
 float clayNoise(vec3 x){
-  vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(clayHash(i + vec3(0,0,0)), clayHash(i + vec3(1,0,0)), f.x), mix(clayHash(i + vec3(0,1,0)), clayHash(i + vec3(1,1,0)), f.x), f.y),
-             mix(mix(clayHash(i + vec3(0,0,1)), clayHash(i + vec3(1,0,1)), f.x), mix(clayHash(i + vec3(0,1,1)), clayHash(i + vec3(1,1,1)), f.x), f.y), f.z) * 2.0 - 1.0;
+  vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  vec4 lo, hi; clayHash8(i, i + 1.0, lo, hi);
+  vec4 row = mix(vec4(lo.xz, hi.xz), vec4(lo.yw, hi.yw), f.x); vec2 side = mix(row.xz, row.yw, f.y);
+  return mix(side.x, side.y, f.z) * 2.0 - 1.0;
 }
 float clayFbm(vec3 p){ return clayNoise(p) * 0.55 + clayNoise(p * 2.03 + 7.1) * 0.28 + clayNoise(p * 4.11 + 3.7) * 0.17; }
 `;
@@ -1396,13 +1404,18 @@ vec3 claySlope; float clayFine;
 // Returns the height of the cups. slope is how it changes along p, worked out here rather than by looking three times;
 // fine is the drag and the prints, too small to matter to anything but the light.
 float clayDabs(vec3 p, float pixel, out vec3 slope, out float fine){
-  vec3 c = floor(p - 0.5); float sum = 0.0, best = 9.0, next = 9.0; vec3 id = vec3(0.0), q = vec3(0.0); slope = vec3(0.0); fine = 0.0;
-  for (int k = 0; k < 2; k++) for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) {
-    vec3 g = c + vec3(float(i), float(j), float(k));
-    vec3 o = vec3(clayHash(g + 3.1), clayHash(g + 31.7), clayHash(g + 57.3)) * 0.6 + 0.2, d = p - g - o; float l = dot(d, d);
-    float w = max(0.0, 1.0 - l / 0.49), kW = w * w * (0.25 + 1.5 * clayHash(g + 77.1));   // gone by 0.7, the nearest a dab that is not looked at can be
-    sum += w * kW; slope -= d * kW;
-    if (l < best) { next = best; best = l; id = g; q = d; } else next = min(next, l);
+  vec3 c = floor(p - 0.5), e = c + 1.0; float sum = 0.0, best = 9.0, next = 9.0; vec3 id = vec3(0.0), q = vec3(0.0); slope = vec3(0.0); fine = 0.0;
+  vec4 ox[2], oy[2], oz[2], much[2], gx = vec4(c.x, e.x, c.x, e.x), gy = vec4(c.yy, e.yy);
+  clayHash8(c + 3.1, e + 3.1, ox[0], ox[1]); clayHash8(c + 31.7, e + 31.7, oy[0], oy[1]); clayHash8(c + 57.3, e + 57.3, oz[0], oz[1]); clayHash8(c + 77.1, e + 77.1, much[0], much[1]);
+  for (int k = 0; k < 2; k++) {
+    float gz = c.z + float(k);
+    vec4 dx = p.x - gx - (ox[k] * 0.6 + 0.2), dy = p.y - gy - (oy[k] * 0.6 + 0.2), dz = p.z - gz - (oz[k] * 0.6 + 0.2), l = dx * dx + dy * dy + dz * dz;
+    vec4 w = max(vec4(0.0), 1.0 - l / 0.49), kW = w * w * (0.25 + 1.5 * much[k]);   // gone by 0.7, the nearest a dab that is not looked at can be
+    sum += dot(w, kW); slope -= vec3(dot(dx, kW), dot(dy, kW), dot(dz, kW));
+    if (l.x < best) { next = best; best = l.x; id = vec3(gx.x, gy.x, gz); q = vec3(dx.x, dy.x, dz.x); } else next = min(next, l.x);
+    if (l.y < best) { next = best; best = l.y; id = vec3(gx.y, gy.y, gz); q = vec3(dx.y, dy.y, dz.y); } else next = min(next, l.y);
+    if (l.z < best) { next = best; best = l.z; id = vec3(gx.z, gy.z, gz); q = vec3(dx.z, dy.z, dz.z); } else next = min(next, l.z);
+    if (l.w < best) { next = best; best = l.w; id = vec3(gx.w, gy.w, gz); q = vec3(dx.w, dy.w, dz.w); } else next = min(next, l.w);
   }
   slope *= -1.5 * 6.0 / 0.49 / 8.0 / (sum + 0.2);
   if (pixel * 17.0 < 0.4) {
@@ -1431,7 +1444,8 @@ float clayHandHeight(vec3 p, float pixel, out vec3 slope, out float fine){
   const mat3 turn = mat3(0.73, 0.42, -0.54, -0.61, 0.75, -0.24, 0.31, 0.51, 0.8);   // off the axes, or a flat side shows the rows the dabs come in
   vec3 o = turn * ((p + uClayOff) * uClayScale), s1, s2, squash = vec3(1.3, 0.85, 1.15); float f1, f2; pixel *= uClayScale;
   o += 0.34 * vec3(clayNoise(o * 0.8), clayNoise(o * 0.8 + 9.0), clayNoise(o * 0.8 + 21.0));
-  float nick = smoothstep(0.55, 0.8, clayNoise(o * 5.3)) * smoothstep(0.1, 0.5, clayNoise(o * 0.9 + 33.0));
+  float nick = smoothstep(0.55, 0.8, clayNoise(o * 5.3));
+  if (nick > 0.0) nick *= smoothstep(0.1, 0.5, clayNoise(o * 0.9 + 33.0));
   float worked = smoothstep(-0.55, 0.5, clayNoise(o * 0.55 + 71.0)), big = mix(0.25, 1.0, worked), small = 0.22 * mix(1.0, 0.3, worked), k = uClayDetail * 6.0;   // thumbed here, smoothed there
   float h = big * clayDabs(o * squash, pixel, s1, f1) + small * clayDabs(o * 2.7 + 5.0, pixel * 2.7, s2, f2);
   slope = ((big * squash * s1 + small * 2.7 * s2) * turn) * uClayScale * k; fine = (big * f1 + small * f2 - 0.10 * nick) * k;
@@ -1447,12 +1461,16 @@ float clayPrints(vec3 p){
   float perPixel = length(fwidth(p)) * 1.8 * 74.0 / 6.2831;
   if (uClayPrints <= 0.0 || perPixel >= 0.42) return 0.0;
   // Prints vanish by distance 0.42 < 0.5, so any cell outside the nearest 2x2x2 octant is guaranteed >= 0.5 away.
-  vec3 c = floor(p - 0.5); float bestSq = 9.0; vec3 bestCell = vec3(0.0); vec3 bestD = vec3(0.0);
-  for (int k = 0; k < 2; k++) for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) {
-    vec3 cell = c + vec3(float(i), float(j), float(k));
-    vec3 o = vec3(clayHash(cell), clayHash(cell + 31.7), clayHash(cell + 57.3));
-    vec3 d = cell + o - p; float l2 = dot(d, d);
-    if (l2 < bestSq) { bestSq = l2; bestCell = cell; bestD = d; }
+  vec3 c = floor(p - 0.5), e = c + 1.0; float bestSq = 9.0; vec3 bestCell = vec3(0.0); vec3 bestD = vec3(0.0);
+  vec4 ox[2], oy[2], oz[2], cx = vec4(c.x, e.x, c.x, e.x), cy = vec4(c.yy, e.yy);
+  clayHash8(c, e, ox[0], ox[1]); clayHash8(c + 31.7, e + 31.7, oy[0], oy[1]); clayHash8(c + 57.3, e + 57.3, oz[0], oz[1]);
+  for (int k = 0; k < 2; k++) {
+    float cz = c.z + float(k);
+    vec4 dx = cx + ox[k] - p.x, dy = cy + oy[k] - p.y, dz = cz + oz[k] - p.z, l2 = dx * dx + dy * dy + dz * dz;
+    if (l2.x < bestSq) { bestSq = l2.x; bestCell = vec3(cx.x, cy.x, cz); bestD = vec3(dx.x, dy.x, dz.x); }
+    if (l2.y < bestSq) { bestSq = l2.y; bestCell = vec3(cx.y, cy.y, cz); bestD = vec3(dx.y, dy.y, dz.y); }
+    if (l2.z < bestSq) { bestSq = l2.z; bestCell = vec3(cx.z, cy.z, cz); bestD = vec3(dx.z, dy.z, dz.z); }
+    if (l2.w < bestSq) { bestSq = l2.w; bestCell = vec3(cx.w, cy.w, cz); bestD = vec3(dx.w, dy.w, dz.w); }
   }
   if (bestSq >= 0.1764 || clayHash(bestCell + 11.3) < 0.62) return 0.0;
   float best = sqrt(bestSq);
@@ -1474,7 +1492,8 @@ float clayHeight(vec3 p){
   // Nicks: small irregular dents (a ragged mask, so they never read as round droplets).
   // A wide smoothstep and only a little fine noise in the mask keep their edges soft: with hard, finely ragged
   // edges they read as stamped marks rather than nicks.
-  float pits = smoothstep(0.45, 0.95, clayNoise(o * uClayScale * 6.0) + 0.2 * clayNoise(o * uClayScale * 19.0)) * -0.14;
+  float pits = clayNoise(o * uClayScale * 6.0);
+  pits = pits <= 0.249 ? 0.0 : smoothstep(0.45, 0.95, pits + 0.2 * clayNoise(o * uClayScale * 19.0)) * -0.14;      // the fine noise is at most 1: most of the surface has no nick to find
   float prints = clayPrints(o * uClayScale * 0.9) * uClayPrints * 0.9;
   return (smudge + press + pits + prints) * uClayDetail;
 }
