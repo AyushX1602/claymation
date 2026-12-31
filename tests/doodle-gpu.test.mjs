@@ -157,6 +157,37 @@ test('a ray finds exactly what trying every triangle finds, in any pose and afte
   assert.ok(found > 100, `${found} hits compared`);
 });
 
+// Half of a pair is a mirror picture, with the corners of its triangles in another order.
+test('a ray finds the corners of both stickers of a pair', () => {
+  const at = Array.from({ length: 3 }, () => new THREE.Vector3()), n = new THREE.Vector3(), along = new THREE.Vector3(), to = new THREE.Vector3(), ray = new THREE.Raycaster();
+  for (const gpu of [false, true]) {
+    const d = kit.doodle([{ points: ring(0.5, 48, 0.75), color: 0xd9472f }], { seed: 5, gpu }); d.stick({ sticker: 'ears', ...kit.fitting(d, 'ears') });
+    d.pose({ squash: 0.9, bend: 0.2 }); d.group.updateMatrixWorld(true); d.bake();
+    for (const { mesh: m, side } of d.stuck[0].lumps) {
+      const { index, attributes: { position } } = m.geometry; let missed = 0;
+      for (let t = 0; t < index.count; t += 15) for (let k = 0; k < 3; k++) {        // skimming over the clay to just inside the corner
+        at.forEach((p, i) => m.localToWorld(p.fromBufferAttribute(position, index.getX(t + i)))); THREE.Triangle.getNormal(...at, n); if (!n.lengthSq()) continue;
+        to.set(0, 0, 0); at.forEach((p, i) => to.addScaledVector(p, i === k ? 0.98 : 0.01)); along.set(n.y, n.z, n.x).cross(n).normalize();
+        ray.ray.origin.copy(to).addScaledVector(along, 0.1).addScaledVector(n, 0.01); ray.ray.direction.copy(to).sub(ray.ray.origin).normalize();
+        const hits = []; m.raycast(ray, hits); if (!hits.some((h) => h.faceIndex === t / 3)) missed++;
+      }
+      assert.equal(missed, 0, `${gpu ? 'shader' : 'processor'}, side ${side}`);
+    }
+    d.dispose();
+  }
+});
+
+test('a ray follows a mark that changes while the pose does not, and takes clay without an index', () => {
+  const ray = new THREE.Raycaster(new THREE.Vector3(0, 0.35, 4), new THREE.Vector3(0, 0, -1)), hit = (d) => { d.group.updateMatrixWorld(true); return ray.intersectObject(d.body.mesh, false).map((h) => [h.faceIndex, h.distance]); };
+  for (const gpu of [false, true]) {
+    const d = kit.doodle([{ points: ring(0.5, 48, 0.75), color: 0xd9472f }], { seed: 5, gpu }), far = () => hit(d)[0][1], again = () => { d.pose({ squash: 0.8 }); d.pose({ squash: 0.9 }); return far(); };
+    d.pose({ squash: 0.9 }); const before = far(), m = d.mark({ r: 0.12, depth: 0.03, path: [{ p: [0, 0.35, +d.top(0, 0.35).toFixed(3)], n: [0, 0, 1] }] });
+    if (gpu) { const marked = far(); assert.ok(marked > before + 0.01, 'into the mark'); m.depth = 0.06; d.remark(); const deeper = far(); assert.ok(deeper > marked + 0.01, 'and deeper'); d.bake(); assert.equal(far(), deeper); assert.equal(again(), deeper, 'as after posing again'); d.undo(); assert.equal(far(), before, 'and back'); }
+    const g = d.body.mesh.geometry, want = hit(d), loose = g.toNonIndexed(); loose.boundingSphere = g.boundingSphere; if (!gpu) { d.body.mesh.geometry = loose; assert.ok(want.length); assert.deepEqual(hit(d), want); d.body.mesh.geometry = g; }
+    d.dispose();
+  }
+});
+
 test('a ray finds a limb that has swung out of the box it has at rest, bent either way', () => {
   for (const d of [cpuDrawn, gpuDrawn]) {
     d.pose({ sway: 1 }); d.group.updateMatrixWorld(true); d.bake();

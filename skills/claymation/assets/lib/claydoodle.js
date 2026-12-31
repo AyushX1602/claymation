@@ -455,14 +455,15 @@ function bentBox(b, { swell, squash: s, foot, height, bend: k, twist, ripple, ph
 // triangle goes where stays the same however the clay bends, so this is worked out once.
 const BUNCH = 64;
 function bunch(g) {
-  // refine() makes four triangles of each old one, and between them they have these six corners.
-  const index = g.index.array, four = Boolean(g.split), step = four ? 12 : 3, corners = four ? [0, 1, 2, 4, 5, 8] : [0, 1, 2], n = index.length / step;
+  // refine() makes four triangles of each old one, with six corners between them. These places hold all six, also when
+  // the first two of each triangle are swapped, as in a sticker that is a mirror picture.
+  const index = g.index?.array ?? Uint32Array.from({ length: g.attributes.position.count }, (_, i) => i), four = Boolean(g.split), step = four ? 12 : 3, corners = four ? [0, 1, 2, 3, 4, 5, 8] : [0, 1, 2], n = index.length / step;
   const a = g.attributes.position.array, b = extent(a), k = [0, 1, 2].map((i) => 1023 / (b[i + 3] - b[i] || 1)), keys = new Float64Array(n);
   const spread = (v) => { v = (v | v << 16) & 0x30000ff; v = (v | v << 8) & 0x300f00f; v = (v | v << 4) & 0x30c30c3; return (v | v << 2) & 0x9249249; };
   for (let i = 0; i < n; i++) { const p = index[i * step] * 3; keys[i] = (spread((a[p] - b[0]) * k[0]) + spread((a[p + 1] - b[1]) * k[1]) * 2 + spread((a[p + 2] - b[2]) * k[2]) * 4) * n + i; }
   keys.sort();                                             // along a curve that fills the box, so neighbours stay together
   const order = Uint32Array.from(keys, (v) => v % n), each = BUNCH * 3 / step, leaves = max(1, Math.ceil(n / each));
-  return { index, order, each, leaves, step, corners, fits: null, boxes: null, seen: null };
+  return { index, order, each, leaves, step, corners, fits: null, boxes: null, seen: null, bent: null, turn: 0 };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -529,11 +530,12 @@ export function doodle(strokes = [], { seed = 1, line = 0.055, eyes = true, gpu 
   };
   const wrapBent = (tree, pos) => { const fits = `bent ${pos.version}`; if (tree.fits !== fits) { wrap(tree, pos.array); tree.fits = fits; } };
   const wrapRest = (tree, piece) => { const fits = `rest ${piece.pressed}`; if (tree.fits !== fits) { wrap(tree, piece.shape, piece.mesh.userData.bend.pulls !== null ? piece : null); tree.fits = fits; } };
-  // Bends one point at a time, each once a pose, into where bake() would put it.
+  // Bends one point at a time into where bake() would put it: each once, until the pose or the shape at rest changes.
   const bendSome = (tree, piece) => {
-    const { position, normal } = piece.mesh.geometry.attributes, pos = position.array, nrm = normal.array, a = piece.shape, n = piece.shapeN, stuck = piece.kind === 'sticker', f = bend(stuck ? piece.host : piece), o = new Float64Array(6), seen = (tree.seen ??= new Uint32Array(position.count));
+    const { position, normal } = piece.mesh.geometry.attributes, pos = position.array, nrm = normal.array, a = piece.shape, n = piece.shapeN, stuck = piece.kind === 'sticker', f = bend(stuck ? piece.host : piece), o = new Float64Array(6), seen = (tree.seen ??= new Uint32Array(position.count)), bent = `${posed} ${piece.pressed}`;
+    if (tree.bent !== bent) { tree.bent = bent; tree.turn++; } const { turn } = tree;
     return (k) => {
-      if (seen[k] === posed) return; seen[k] = posed; const i = k * 3;
+      if (seen[k] === turn) return; seen[k] = turn; const i = k * 3;
       f(a[i], a[i + 1], a[i + 2], n[i], n[i + 1], n[i + 2], o, stuck ? piece.near : k);
       pos[i] = o[0]; pos[i + 1] = o[1]; pos[i + 2] = o[2]; nrm[i] = o[3]; nrm[i + 1] = o[4]; nrm[i + 2] = o[5];
     };
@@ -604,6 +606,7 @@ export function doodle(strokes = [], { seed = 1, line = 0.055, eyes = true, gpu 
   const remark = (piece) => {
     if (piece.kind === 'mouth') { piece.shape = piece.base; piece.shapeN = piece.baseN; return; }
     piece.pressed = (piece.pressed ?? 0) + 1;                // counts the shapes it has had at rest, for picking
+    const was = piece.mesh.userData.bend; if (was) was.baked = -1;      // what was baked is of the shape before
     const pos = piece.shape = piece.base.slice(), nrm = piece.shapeN = piece.baseN.slice(), out = [0, 0, 0], hit = [];
     for (const m of d.marks) for (let i = 0; i < pos.length; i += 3) {
       out[0] = out[1] = out[2] = 0;
