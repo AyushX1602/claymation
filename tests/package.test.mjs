@@ -31,6 +31,11 @@ test('every export points at a file that is in the package, with types beside it
   assert.equal(firstLine, '#!/usr/bin/env node');
 });
 
+test('the README in English is the only one npm can pick for the package page', () => {
+  // npm shows the first README.* it comes across in the root, whatever its language: translations live in docs/readme/.
+  assert.deepEqual(fs.readdirSync(root).filter((f) => /^readme(\.|$)/i.test(f)), ['README.md']);
+});
+
 // The value names a .d.ts declares: export function/const/class, and names re-exported from a sibling file.
 function declared(file, seen = new Set()) {
   const src = fs.readFileSync(file, 'utf8'), names = new Set();

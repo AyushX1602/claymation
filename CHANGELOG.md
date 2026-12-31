@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- The README in other languages moved to `docs/readme/`, because npm showed the Chinese one on the package's page.
+
 ## 1.8.0 (2026-12-31)
 
 ### Added
