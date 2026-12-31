@@ -8,7 +8,8 @@
 // scene's motion as stop-motion keyframes (STEP interpolation, so it plays on twos in any glTF viewer).
 // What stays behind: the parts drawn by the clay shader (finger marks, prints and the boil), the lens and the
 // set, unless you ask for the set. Motion is sampled from the scene's own update(), so anything it moves by
-// position, rotation, scale or visibility exports; a scene that rebuilds geometry each frame exports one pose.
+// position, rotation, scale or visibility exports. Clay that bends its own points (kit.doodle, kit.sea) exports one
+// pose, or every pose with { shapes: true }. A scene that rebuilds geometry each frame exports one pose either way.
 //
 // Works in the browser and in Node (scripts/render.mjs --glb, --obj). Pinned to three 0.162.0 like the kit.
 
@@ -79,24 +80,95 @@ export function sampleMotion(nodes, pose, { seconds, fps = 12, loop = true, name
   return tracks.length ? new THREE.AnimationClip(name, loop ? frames / fps : (frames - 1) / fps, tracks) : null;
 }
 
+// Clay that bends its own points moves no node, so its frames are told apart by the points themselves. look() goes
+// after each pose of the loop and keeps a copy of every shape a geometry takes that it has not had before; a frame
+// that looks like an earlier one only notes which. A mesh that nothing bends costs the copy of its first frame, let
+// go before the file is written.
+//   targets()   with the scene in the pose the file rests in: the other shapes as glTF morph targets (how far each
+//               point is from that pose), for the geometries that have any
+const SAME = 1e-5;                                           // closer than this is the same shape: 0.5 microns on a real set
+const alike = (a, b) => { for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > SAME) return false; return true; };
+const shown = (n) => { for (; n; n = n.parent) if (!n.visible) return false; return true; };
+function watchShapes(nodes) {
+  const all = new Map();                                     // geometry -> { nodes, shapes, keys: the shape at each frame }
+  const plain = (a) => !a || (a.array instanceof Float32Array && a.itemSize === 3 && !a.isInterleavedBufferAttribute);
+  for (const n of nodes) {
+    const g = n.isMesh && !n.isSkinnedMesh && !n.isInstancedMesh && n.geometry;
+    if (!g || !g.attributes.position || g.morphAttributes.position || !plain(g.attributes.position) || !plain(g.attributes.normal)) continue;
+    if (!all.has(g)) all.set(g, { nodes: [], shapes: [], keys: [] });
+    all.get(g).nodes.push(n);
+  }
+  let frame = 0;
+  const read = (g) => ({ position: g.attributes.position.array, normal: g.attributes.normal?.array });
+  const look = () => {
+    bakeAll(nodes);
+    for (const [g, one] of all) {
+      const now = read(g), first = one.shapes[0];
+      // Morph targets are for one set of points. New clay in the old one's place has others, so it stays at one pose.
+      if (one.nodes.some((n) => n.geometry !== g) || (first && first.position.length !== now.position.length)) { all.delete(g); continue; }
+      one.keys[frame] = -1;                                  // what nobody sees may keep any shape
+      if (!one.nodes.some(shown)) continue;
+      const last = one.keys[frame - 1] ?? -1;
+      let k = last >= 0 && alike(one.shapes[last].position, now.position) ? last : one.shapes.findIndex((s) => alike(s.position, now.position));
+      if (k < 0) k = one.shapes.push({ position: now.position.slice(), normal: now.normal?.slice() }) - 1;
+      one.keys[frame] = k;
+    }
+    frame++;
+  };
+  const targets = () => {
+    const out = [];
+    for (const [g, { nodes: of, shapes, keys }] of all) {
+      const rest = read(g); if (of.some((n) => n.geometry !== g) || (shapes[0] && shapes[0].position.length !== rest.position.length)) continue;
+      const morph = { position: [] }, at = []; if (rest.normal) morph.normal = [];
+      shapes.forEach((s, i) => {
+        if (alike(s.position, rest.position)) { at[i] = -1; return; }          // the resting shape needs no target
+        at[i] = morph.position.length;
+        for (const k of Object.keys(morph)) { const a = s[k], b = rest[k]; for (let j = 0; j < a.length; j++) a[j] -= b[j]; morph[k].push(new THREE.BufferAttribute(a, 3)); }
+      });
+      if (morph.position.length) out.push({ geometry: g, nodes: of, morph, count: morph.position.length, keys: keys.map((k) => (k < 0 ? -1 : at[k])) });
+    }
+    all.clear();
+    return out;
+  };
+  return { look, targets };
+}
+
+// The keys that show each shape in its frames: one target all the way in, the others out.
+function shapeTracks(bent, { fps, loop }) {
+  return bent.flatMap(({ nodes, count, keys }) => {
+    const order = loop ? [...keys, keys[0]] : keys, values = new Float32Array(order.length * count);
+    order.forEach((k, f) => { if (k >= 0) values[f * count + k] = 1; });
+    return nodes.map((n) => new THREE.NumberKeyframeTrack(`${n.uuid}.morphTargetInfluences`, order.map((_, f) => f / fps), values, THREE.InterpolateDiscrete));
+  });
+}
+
 // Export the scene as binary glTF (.glb). Returns an ArrayBuffer.
 //   stage    a stage from createStage(): exports its camera and samples its motion over the loop
 //   at       pose the scene at this time and export it still (no motion), instead of sampling the loop
 //   animate  false to skip the motion even with a stage
+//   shapes   true to export every shape of clay that bends its own points (a doodle that squashes and waves, a sea) as
+//            morph targets, so it moves in the file too. Meshes that keep their shape are left as they are. Each new
+//            shape adds 24 bytes a point, so the file of a detailed creature grows many times over: off by default
 //   set      true to include the backdrop (lights never come along: glTF lights do not match the set's)
 //   scale    world units to metres. The kit's units are about 5 cm on a real set, so 0.05 gives a true-size
 //            miniature in an AR viewer; 1 (the default) keeps the numbers as they are in the scene file
 //   camera   a camera to include, if not the stage's
-export async function toGLB(scene, { stage = null, at = null, animate = true, set = false, scale = 1, camera = stage?.camera ?? null, name = 'clay' } = {}) {
+export async function toGLB(scene, { stage = null, at = null, animate = true, shapes = false, set = false, scale = 1, camera = stage?.camera ?? null, name = 'clay' } = {}) {
   const { roots, nodes } = gather(scene, { set });
-  let clip = null;
-  if (stage && at == null && animate) {
-    clip = sampleMotion(nodes, stage.pose, { seconds: stage.meta.seconds, fps: stage.meta.fps, loop: stage.meta.loop, name: 'loop' });
+  let clip = null, bent = [];
+  const { seconds, fps = 12, loop = true } = stage?.meta ?? {}, moves = stage && at == null && animate, watch = moves && shapes ? watchShapes(nodes) : null;
+  if (moves) {
+    clip = sampleMotion(nodes, (t) => { stage.pose(t); watch?.look(); }, { seconds, fps, loop, name: 'loop' });
   }
   if (stage) stage.pose(at ?? stage.meta.still ?? 0);
   bakeAll(nodes);
+  if (watch) {
+    const frames = Math.max(1, Math.round(seconds * fps));
+    bent = watch.targets();
+    if (bent.length) (clip ??= new THREE.AnimationClip('loop', loop ? frames / fps : (frames - 1) / fps, [])).tracks.push(...shapeTracks(bent, { fps, loop }));
+  }
   const was = new Map(nodes.map((n) => [n, n.visible]));
-  const extras = [], swapped = [], inputs = [], kept = new Map(), order = scene.children.slice(), top = new THREE.Group();
+  const extras = [], swapped = [], inputs = [], morphed = [], kept = new Map(), order = scene.children.slice(), top = new THREE.Group();
   let cam = null;
   // Everything from here changes the scene for the file, and finally puts it back, also when a step throws.
   try {
@@ -113,6 +185,11 @@ export async function toGLB(scene, { stage = null, at = null, animate = true, se
         const copy = col.clone(); for (let i = 0; i < copy.array.length; i++) copy.array[i] = Math.min(1, Math.max(0, copy.array[i]));
         swapped.push([n.geometry, col]); n.geometry.setAttribute('color', copy);
       }
+    }
+    for (const { geometry: g, nodes: of, morph, count } of bent) {
+      morphed.push([g, { morphAttributes: g.morphAttributes, morphTargetsRelative: g.morphTargetsRelative }]);
+      Object.assign(g, { morphAttributes: morph, morphTargetsRelative: true });
+      for (const n of of) { morphed.push([n, { morphTargetInfluences: n.morphTargetInfluences }]); n.morphTargetInfluences = new Array(count).fill(0); }
     }
     // What a creature bent in the shader reads (its shape at rest, the limb each point goes with) means nothing to
     // another program, and the arrays already hold the bent shape.
@@ -142,6 +219,7 @@ export async function toGLB(scene, { stage = null, at = null, animate = true, se
     for (const n of extras) n.visible = true;
     for (const [g, col] of swapped) g.setAttribute('color', col);
     for (const [g, k, a] of inputs) g.setAttribute(k, a);
+    for (const [o, had] of morphed) for (const [k, v] of Object.entries(had)) { if (v === undefined) delete o[k]; else o[k] = v; }
     for (const [o, u] of kept) o.userData = u;
   }
 }
