@@ -1,13 +1,14 @@
 name: Test
 
-# A change that only thanks somebody in the README (their clay creature and their picture) has nothing to test. One file
-# outside this list, and everything runs. The site is published by pages.yml either way.
+# A pull request that only touches the README, or thanks somebody in it (their clay creature and their picture), runs the
+# tests that read the README and nothing else. The jobs start either way and keep their names, so that a branch rule can
+# ask for them: a workflow that is skipped by its paths never reports, and leaves such a pull request waiting for good.
+# One file outside this list, and everything runs. The site is published by pages.yml either way.
 on:
   push:
     branches: [main]
     paths-ignore: [README.md, 'gallery/people/**', scripts/people.js]
   pull_request:
-    paths-ignore: [README.md, 'gallery/people/**', scripts/people.js]
 
 permissions:
   contents: read
@@ -22,24 +23,48 @@ jobs:
         node: [22, 24]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2      # a pull request is checked out merged into its base, so its first parent is that base
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
+      - name: See whether more than the README changed
+        id: changed
+        run: |
+          code=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            files=$(git diff --no-renames --name-only HEAD^1 HEAD)
+            echo "$files"
+            if [ -n "$files" ] && ! grep -qvE '^(README\.md|gallery/people/.+|scripts/people\.js)$' <<< "$files"; then code=false; fi
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: Test what reads the README
+        if: steps.changed.outputs.code == 'false'
+        run: |
+          npm install --prefix skills/claymation --ignore-scripts --no-audit --no-fund
+          node --test tests/made.test.mjs tests/package.test.mjs
       - name: Install ffmpeg for the MP4 tests
+        if: steps.changed.outputs.code == 'true'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Install the renderer (three, headless-gl, pngjs)
+        if: steps.changed.outputs.code == 'true'
         run: npm run setup
       - name: Install the type checker
+        if: steps.changed.outputs.code == 'true'
         run: npm install --omit=optional --legacy-peer-deps --no-audit --no-fund
       - name: Test
+        if: steps.changed.outputs.code == 'true'
         run: npm test
       - name: Check the type declarations
+        if: steps.changed.outputs.code == 'true'
         run: npm run types
       - name: Render the starter scene headless, and export it as GLB
+        if: steps.changed.outputs.code == 'true'
         run: |
           node skills/claymation/scripts/render.mjs skills/claymation/assets/scenes/starter.js --still 0.5 --out out/starter
           node skills/claymation/scripts/render.mjs skills/claymation/assets/scenes/starter.js --glb --out out/starter
       - uses: actions/upload-artifact@v4
+        if: steps.changed.outputs.code == 'true'
         with:
           name: starter-node${{ matrix.node }}
           path: |
