@@ -119,7 +119,7 @@ export function build({ THREE, kit, scene, camera, aspect }) {
     const g = new THREE.Group();
     const body = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10).scale(0.035, 0.03, 0.06), birdMat); g.add(body);
     const w = [-1, 1].map((s) => { const m = new THREE.Mesh(wingGeo, birdMat); m.scale.x = s; g.add(m); return m; });
-    g.userData.w = w; g.scale.setScalar(2.2); scene.add(g); return g;
+    g.userData.w = w; g.scale.setScalar(2.8); scene.add(g); return g;
   });
 
   const lawn = new THREE.Group(); lawn.position.set(-0.3, ground(-0.3, 0.75) - 0.02, 0.75); island.add(lawn);
@@ -139,11 +139,12 @@ export function build({ THREE, kit, scene, camera, aspect }) {
       });
       birds.forEach((g, i) => {
         const p = (t / 4 + i * 0.12) % 1;
-        g.position.set(-3.6 + p * 7.2, 2.95 + i * 0.22 + 0.06 * Math.sin(p * 18), -0.4 - i * 0.35);   // below the top edge, where pages sample the sky
+        // below the top edge, where pages sample the sky, and behind it all: nearer, they flew through the roof and the balloon
+        g.position.set(-5.1 + p * 10.2, 2.75 + i * 0.28 + 0.08 * Math.sin(p * 18), -2.6 - i * 0.4);
         g.rotation.set(0.35, 1.0, 0);
         for (const [k, w] of g.userData.w.entries()) w.rotation.z = (k ? -1 : 1) * ((frame + i) % 2 ? 0.55 : -0.25);
       });
-      balloon.position.set(1.8 + 0.05 * Math.sin(a + 0.6), 1.6 + LIFT + 0.09 * Math.sin(a), 0.05);
+      balloon.position.set(1.84 + 0.05 * Math.sin(a + 0.6), 1.72 + LIFT + 0.09 * Math.sin(a), 0.05);
       balloon.rotation.set(0.03 * Math.sin(a + 1.2), 0.2 + 0.1 * Math.sin(a + 2), 0.05 * Math.sin(a + 0.9));
       for (const c of clouds) c.position.x = c.userData.x + 0.08 * Math.sin(a + c.userData.ph);
     },

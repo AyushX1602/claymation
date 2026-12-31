@@ -184,7 +184,7 @@ export function build({ THREE, kit, scene, camera, aspect }) {
     update(t, frame) {
       // The dragonfly: a figure of eight over the back of the pond, one lap per loop, wings on alternate frames.
       const u = t / 4.5 * Math.PI * 2;
-      fly.position.set(1.5 * Math.sin(u), 0.92 + 0.1 * Math.sin(2 * u), -0.2 + 0.35 * Math.sin(2 * u));
+      fly.position.set(1.5 * Math.sin(u), 0.92 + 0.1 * Math.sin(2 * u), -0.5 + 0.35 * Math.sin(2 * u));   // further forward it flies into the frog
       fly.rotation.y = Math.atan2(1.6 * Math.cos(u), 0.9 * Math.cos(2 * u)); fly.rotation.z = -0.25 * Math.cos(u);
       for (const [w, s] of wings) w.rotation.z = s * (frame % 2 ? 0.35 : -0.15);
 
