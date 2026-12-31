@@ -25,6 +25,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
+      - name: Install ffmpeg for the MP4 tests
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Install the renderer (three, headless-gl, pngjs)
         run: npm run setup
       - name: Install the type checker
