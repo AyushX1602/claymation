@@ -32,6 +32,7 @@ export const PEOPLE = {
   wooruang: { color: 0x2463b8, ears: 'none', does: 'penguin', thing: 0xf6a12c, did: 'A shared film says hello in Korean', pr: [138] },
   rohith200589: { color: 0x4b4957, ears: 'round', does: 'coin', thing: 0xf5b72e, did: 'Clay letters can spell $ € £ ¥, Pad Hop pauses when the tab is hidden, creatures can cheer, and a campfire scene for the playground', pr: [139, 166, 232, 275] },
   'rickyjohndeluna-sys': { color: 0x17b4cf, ears: 'frog', does: 'ball', thing: 0xf2503b, did: 'The bouncing ball and the little rocket, two scenes to try in the playground', pr: [156, 177] },
+  nourddinak: { color: 0xe07a3a, ears: 'round', does: 'wave', thing: 0x3f9be0, did: 'People can poke the clay on the 404 page', pr: [157] },
   StarAtNyte: { color: 0x7b3f78, ears: 'cat', does: 'model', thing: 0x3f9be0, did: 'Make clay from a picture, by measuring it, and thick or thin lines for your drawings', pr: [161, 175] },
   '73anthonyL': { color: 0xff7d68, ears: 'round', does: 'tip', thing: 0x343a55, did: 'The playground buttons name their keyboard shortcuts', pr: [162] },
   pkray2012: { color: 0xd9a868, ears: 'frog', does: 'help', thing: 0xdf3b2c, did: 'The command line answers --version and -h', pr: [164] },
@@ -42,9 +43,16 @@ export const PEOPLE = {
   Juste012: { color: 0x9aa6f0, ears: 'long', does: 'shiver', thing: 0xf2503b, did: 'A creature can shiver', pr: [215] },
   'Himanshu-0FFicial': { color: 0xc9591f, ears: 'none', does: 'dive', thing: 0xf7c52b, did: 'An underwater light, number keys in the colour tooltips, a snail to draw, and Italian gift cards', pr: [198, 227, 228, 231] },
   bitboxx: { color: 0x4fc98a, ears: 'round', does: 'surf', thing: 0xf2503b, did: 'Sea waves on the GPU or twice as fast on the CPU, fast clay, lighter OBJ export', pr: [219, 225, 238] },
-  'aaxb360-star': { color: 0x11707f, ears: 'none', does: 'octopus', thing: 0xf2705a, did: 'READMEs in three more languages, gift cards in six, a cactus, snowman and octopus to draw, rain and flower scenes, a shy act and sticker tooltips', pr: [241, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258] },
+  'aaxb360-star': { color: 0x11707f, ears: 'none', does: 'octopus', thing: 0xf2705a, did: 'READMEs in three more languages, gift cards in six, a cactus, snowman and octopus to draw, rain and flower scenes, a shy act and sticker tooltips', pr: [] },
   Ankitkumar1141: { color: 0x4e67ad, ears: 'none', does: 'owl', thing: 0xc27d3a, did: 'An owl for "Draw one for me"', pr: [274] },
-  PallaviBobde: { color: 0x8662b8, ears: 'cat', does: 'cake', thing: 0xee8ca4, did: 'A birthday cake scene for the playground', pr: [277] },
+  PallaviBobde: { color: 0x8662b8, ears: 'cat', does: 'cake', thing: 0xee8ca4, did: 'A birthday cake scene for the playground, 12 and 15 fps poses packed into a 30 fps MP4, and a safe zone guide for TikTok, Reels and Shorts in the stage viewer', pr: [277, 326, 327] },
+  PhysBY: { color: 0x3a8f8a, ears: 'cat', does: 'dino', thing: 0xf08a24, did: 'A cat and a dog for "Draw one for me", and a steady button test with reduced motion', pr: [292, 298, 307] },
+  'Puneet-S16': { color: 0xf2b84b, ears: 'long', does: 'light', thing: 0xf2a65a, did: 'A dusk light preset', pr: [295] },
+  '42potatohead': { color: 0x8a9a5b, ears: 'round', does: 'ball', thing: 0x4a4f63, did: 'A moon relay rover scene for the playground', pr: [300] },
+  dharamdan01: { color: 0xd94f7a, ears: 'frog', does: 'cheer', thing: 0xf7b92b, did: 'A spin act for clay creatures', pr: [302] },
+  hdphuc201: { color: 0x3c7fbf, ears: 'none', does: 'save', thing: 0x3657a8, did: '"Keep it" doodles posed in the vertex shader', pr: [306] },
+  'Hritik-Kumar-dev': { color: 0x6aa84f, ears: 'long', does: 'list', thing: 0xfff6e8, did: 'The package test reads what npm 12 prints', pr: [309] },
+  Saksham576: { color: 0xb06ad0, ears: 'round', does: 'frames', thing: 0x343a55, did: 'A 9:16 preview frame checklist for reel clips', pr: [325] },
   you: { color: 0xcfc3b4, ears: 'none', does: 'peek' },                                    // the lump that is still waiting for somebody
 };
 
