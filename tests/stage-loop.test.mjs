@@ -54,3 +54,16 @@ test('overriding one lens or set option keeps the scene\'s others', async () => 
   const off = await createStage(mod, { renderer, width: 64, height: 36, headless: true, overrides: { lens: false } });
   assert.equal(off.lens, null);
 });
+
+test('a scene gets the stickers with the rest of the kit, as docs/library.md shows them', async () => {
+  let put = 0;
+  const stage = await createStage({ meta: { lens: false }, build({ kit, scene }) {
+    const d = kit.doodle([{ points: [[0, 0], [0.5, 1.2], [1, 0], [0, 0]], color: 0xdb3f28 }], { seed: 3 });
+    assert.ok('glasses' in kit.STICKERS);
+    d.stick({ sticker: 'glasses', ...kit.fitting(d, 'glasses') });
+    kit.spelling(d, [...'MIA']).forEach((at, i) => d.stick({ sticker: 'MIA'[i], ...at }));
+    put = d.stuck.length; scene.add(d.group);
+  } }, { renderer, width: 64, height: 36, headless: true });
+  assert.equal(put, 4);
+  stage.shoot(0);
+});

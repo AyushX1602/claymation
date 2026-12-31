@@ -14,11 +14,12 @@ import * as THREE from 'three';
 import * as claykit from './claykit.js';
 import * as claytext from './claytext.js';
 import * as claydoodle from './claydoodle.js';
+import { STICKERS, fitting, spelling } from './claystickers.js';
 import { alive, ACTS } from './clayalive.js';
 import { clayLens } from './claypost.js';
 
-// Scenes get the whole kit, letters and logos included, as ctx.kit.
-const kit = { ...claykit, ...claytext, ...claydoodle, alive, ACTS };
+// Scenes get the whole kit, letters, logos and stickers included, as ctx.kit.
+const kit = { ...claykit, ...claytext, ...claydoodle, STICKERS, fitting, spelling, alive, ACTS };
 
 export const DEFAULT_META = { size: [1280, 720], fps: 12, seconds: 4, loop: true, light: 'studio', set: {}, lens: {} };
 

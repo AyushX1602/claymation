@@ -5,6 +5,10 @@
 ### Changed
 - The README in other languages moved to `docs/readme/`, because npm showed the Chinese one on the package's page.
 
+### Fixed
+- `kit.fitting()`, `kit.spelling()` and `kit.STICKERS` work inside a scene, as the docs show them.
+- The Svelte example in the docs had a sentence in the middle of its code.
+
 ## 1.8.0 (2026-12-31)
 
 ### Added

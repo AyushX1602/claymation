@@ -5,7 +5,7 @@ import type { SceneModule, SceneContext } from 'claymation';
 import { clayLens } from 'claymation/post';
 import { textShape } from 'claymation/text';
 import { drawing, COLORS } from 'claymation/doodle';
-import { doodle, alive, isClosed } from 'claymation';
+import { doodle, alive, isClosed, fitting, spelling } from 'claymation';
 import { clay, sea } from 'claymation/kit';
 
 export const scene: SceneModule = {
@@ -52,6 +52,7 @@ export function drawn() {
   const line: [number, number][] = [[0, 0], [0.4, 1], [0.9, 0.1], [0, 0]];
   const d = doodle([{ points: line, color: COLORS.sky }], { seed: 3 });
   d.pull([[0.2, 0.5], [-0.6, 0.9]], true); d.pose({ squash: 0.8, look: [0.5, 0], mouth: 'oh' });
+  d.stick({ sticker: 'glasses', ...fitting(d, 'glasses') }); spelling(d, ['M', 'n1']).map((p) => p.at);
   const life = alive(d, { seed: 3 }); life.play('hop'); life.step();
   return [clay(0xffffff, { hand: 1, rest: true }), isClosed(line), d.height, d.undo(), drawing({ who: [{ seed: 1, ops: [{ stroke: line, color: 'plum' }] }] }).build] as const;
 }
