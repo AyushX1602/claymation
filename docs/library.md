@@ -153,7 +153,7 @@ The acts it knows:
 
 `mirror: true` flips an act left to right: `life.play('peek', { mirror: true })`.
 
-Each pose bends every point of the clay on the processor and sends them to the graphics card again, about 2.4 ms for a creature with two arms and two legs. With `kit.doodle(strokes, { gpu: true })` the vertex shader bends it instead, shadows included, and a pose costs a few numbers. The `position` and `normal` arrays of its meshes then hold what was last baked: `d.bake()` bends them on the processor, as the shader does, when you want to read them. Picking with a `THREE.Raycaster`, `toGLB()` and `toOBJ()` do that by themselves. The front page uses it.
+Each pose bends every point of the clay on the processor and sends them to the graphics card again, about 2.4 ms for a creature with two arms and two legs. With `kit.doodle(strokes, { gpu: true })` the vertex shader bends it instead, shadows included, and a pose costs a few numbers. The `position` and `normal` arrays of its meshes then hold what was last baked: `d.bake()` bends them on the processor, as the shader does, when you want to read them. `toGLB()` and `toOBJ()` do that by themselves. Picking with a `THREE.Raycaster` works without it: it bends only the few points near the ray, so after a hit the corners of that triangle are right and the rest may not be. The front page uses it.
 
 To put a drawing in another scene, give it the star's place. The lily pond, the balloon island and the letters say who their star is. With the letters, `say: 'HAPPY NEW YEAR'` changes the words:
 

@@ -450,13 +450,30 @@ function bentBox(b, { swell, squash: s, foot, height, bend: k, twist, ripple, ph
   return [x0, y0, z0, x1, y1, z1];
 }
 
+// Picking. The triangles of a geometry in bunches of up to 64 that lie near each other, for a tree of boxes over them:
+// box 1 holds everything, box i holds boxes 2i and 2i + 1, and the last `leaves` boxes hold a bunch each. Which
+// triangle goes where stays the same however the clay bends, so this is worked out once.
+const BUNCH = 64;
+function bunch(g) {
+  // refine() makes four triangles of each old one, with six corners between them. These places hold all six, also when
+  // the first two of each triangle are swapped, as in a sticker that is a mirror picture.
+  const index = g.index?.array ?? Uint32Array.from({ length: g.attributes.position.count }, (_, i) => i), four = Boolean(g.split), step = four ? 12 : 3, corners = four ? [0, 1, 2, 3, 4, 5, 8] : [0, 1, 2], n = index.length / step;
+  const a = g.attributes.position.array, b = extent(a), k = [0, 1, 2].map((i) => 1023 / (b[i + 3] - b[i] || 1)), keys = new Float64Array(n);
+  const spread = (v) => { v = (v | v << 16) & 0x30000ff; v = (v | v << 8) & 0x300f00f; v = (v | v << 4) & 0x30c30c3; return (v | v << 2) & 0x9249249; };
+  for (let i = 0; i < n; i++) { const p = index[i * step] * 3; keys[i] = (spread((a[p] - b[0]) * k[0]) + spread((a[p + 1] - b[1]) * k[1]) * 2 + spread((a[p + 2] - b[2]) * k[2]) * 4) * n + i; }
+  keys.sort();                                             // along a curve that fills the box, so neighbours stay together
+  const order = Uint32Array.from(keys, (v) => v % n), each = BUNCH * 3 / step, leaves = max(1, Math.ceil(n / each));
+  return { index, order, each, leaves, step, corners, fits: null, boxes: null, seen: null, bent: null, turn: 0 };
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // 8. The creature.
 
 export const REST = { squash: 1, bend: 0, twist: 0, lean: 0, turn: 0, x: 0, y: 0, sway: 0, swell: 1, eyes: 1, look: [0, 0], shut: 0, mouth: 'smile', step: 0, lift: 0, ripple: 0, phase: 0 };
 
 // gpu: bend in the vertex shader. position and normal of a mesh then hold what was last baked, not what is drawn;
-// d.bake() bends them as the shader does for anything that reads them, and picking and model export call it themselves.
+// d.bake() bends them as the shader does for anything that reads them. Model export calls it, and picking bends only
+// the points it needs.
 export function doodle(strokes = [], { seed = 1, line = 0.055, eyes = true, gpu = false } = {}) {
   const group = new THREE.Group(), hull = new THREE.Group(); group.add(hull);
   const d = { group, hull, pieces: [], eyes: [], mouths: {}, marks: [], pulls: [], stuck: [], done: [], origin: null, foot: 0, height: 1, width: 1, seed, coat: 0xd9472f, gpu };
@@ -465,19 +482,64 @@ export function doodle(strokes = [], { seed = 1, line = 0.055, eyes = true, gpu 
   // What every piece of this creature bends by, shared by all its materials, and set once a pose.
   const shared = { uBendA: { value: new THREE.Vector4(1, 1, 0, 1) }, uBendB: { value: new THREE.Vector4() }, uBendC: { value: new THREE.Vector4() } };
   let posed = 0;                                             // counts the poses that changed the clay: what is baked is of one
-  const ball = new THREE.Sphere();
-  // Picking. three.js tests the bounding box after the sphere, and a piece keeps its box at rest for refit(), so it
-  // stays out of this. With the shader the arrays get the bent shape first, of a piece the ray can reach only.
+  const ball = new THREE.Sphere(), inverse = new THREE.Matrix4(), local = new THREE.Ray(), cell = new THREE.Box3(), at = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
+  // Picking, without trying every triangle: down the tree of boxes to the bunches the ray goes through, and three.js
+  // gets only the triangles it meets there, so a hit is what it always was. With the shader the boxes come from the
+  // shape at rest, and only the points of those bunches are bent into position and normal: all that a hit reads.
   function raycast(raycaster, hits) {
-    const g = this.geometry, box = g.boundingBox, b = this.userData.bend;
-    if (b?.u.uBendM.value.y > 0) {
-      ball.copy(g.boundingSphere).applyMatrix4(this.matrixWorld);
-      if (ball.isEmpty() || !raycaster.ray.intersectsSphere(ball)) return;
-      bake(this.userData.piece ?? this.userData.lump);
+    const g = this.geometry, piece = this.userData.piece ?? this.userData.lump, b = this.userData.bend, tree = (g.tree ??= bunch(g));
+    if (!g.boundingSphere) g.computeBoundingSphere(); ball.copy(g.boundingSphere).applyMatrix4(this.matrixWorld); if (ball.isEmpty() || !raycaster.ray.intersectsSphere(ball)) return;
+    const shader = b?.u.uBendM.value.y > 0, { index, order, each, leaves, step } = tree, pos = g.attributes.position, met = [];
+    if (shader) wrapRest(tree, piece); else wrapBent(tree, pos);
+    const some = shader && b.baked !== posed ? bendSome(tree, piece) : null;
+    local.copy(raycaster.ray).applyMatrix4(inverse.copy(this.matrixWorld).invert());
+    for (const todo = [1]; todo.length;) {
+      const i = todo.pop(), q = shader ? b.bound(tree.boxes[i]) : tree.boxes[i].box;
+      cell.min.set(q[0], q[1], q[2]); cell.max.set(q[3], q[4], q[5]); cell.expandByScalar(1e-5); if (!local.intersectsBox(cell)) continue;
+      if (i < leaves) { todo.push(i * 2, i * 2 + 1); continue; }
+      for (let k = (i - leaves) * each, end = min(k + each, order.length); k < end; k++) for (let j = order[k] * step, stop = j + step; j < stop; j += 3) {
+        const u = index[j], v = index[j + 1], w = index[j + 2]; if (some) { some(u); some(v); some(w); }
+        if (local.intersectTriangle(A.fromBufferAttribute(pos, u), B.fromBufferAttribute(pos, v), C.fromBufferAttribute(pos, w), false, at)) met.push(j);
+      }
     }
-    g.boundingBox = null;
-    try { THREE.Mesh.prototype.raycast.call(this, raycaster, hits); } finally { g.boundingBox = box; }
+    // three.js tests the bounding box after the sphere, and a piece keeps its box at rest for refit(), so it stays out of this.
+    const { boundingBox: box, drawRange } = g; g.boundingBox = null;
+    try { for (const j of met.sort((p, q) => p - q)) { g.drawRange = { start: j, count: 3 }; THREE.Mesh.prototype.raycast.call(this, raycaster, hits); } } finally { g.boundingBox = box; g.drawRange = drawRange; }
   }
+  // The boxes round the bunches in the points of a, and each larger one round its two. limbs: the body limbs were
+  // pulled out of, where each box also says what is in it of every limb, since each of them turns by itself.
+  const wrap = (tree, a, limbs = null) => {
+    const { index, order, each, leaves, step, corners } = tree, boxes = (tree.boxes ??= Array.from({ length: leaves * 2 }, () => ({ box: new Float64Array(6), parts: null, still: null })));
+    const grow = (q, r) => { if (r[0] < q[0]) q[0] = r[0]; if (r[1] < q[1]) q[1] = r[1]; if (r[2] > q[2]) q[2] = r[2]; if (r[3] > q[3]) q[3] = r[3]; };
+    for (let i = leaves * 2 - 1; i > 0; i--) {
+      const node = boxes[i], q = node.box; if (limbs) { node.parts = []; node.still = [Infinity, Infinity, -Infinity, -Infinity]; }
+      if (i < leaves) {
+        const l = boxes[i * 2], r = boxes[i * 2 + 1]; for (let k = 0; k < 3; k++) { q[k] = min(l.box[k], r.box[k]); q[k + 3] = max(l.box[k + 3], r.box[k + 3]); }
+        if (limbs) for (const { parts, still } of [l, r]) { grow(node.still, still); parts.forEach((p, k) => { const to = (node.parts[k] ??= { box: [...p.box], most: [0, 0] }); grow(to.box, p.box); to.most[0] = max(to.most[0], p.most[0]); to.most[1] = max(to.most[1], p.most[1]); }); }
+        continue;
+      }
+      let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+      for (let k = (i - leaves) * each, end = min(k + each, order.length); k < end; k++) for (const c of corners) {
+        const n = index[order[k] * step + c], x = a[n * 3], y = a[n * 3 + 1], z = a[n * 3 + 2];
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z;
+        if (!limbs) continue; const s = limbs.stride[n], v = limbs.swing[n], spot = [x, y, x, y];
+        if (s || v) { const to = (node.parts[limbs.from[n]] ??= { box: [...spot], most: [0, 0] }); grow(to.box, spot); to.most[0] = max(to.most[0], s); to.most[1] = max(to.most[1], v); } else grow(node.still, spot);
+      }
+      q[0] = x0; q[1] = y0; q[2] = z0; q[3] = x1; q[4] = y1; q[5] = z1;
+    }
+  };
+  const wrapBent = (tree, pos) => { const fits = `bent ${pos.version}`; if (tree.fits !== fits) { wrap(tree, pos.array); tree.fits = fits; } };
+  const wrapRest = (tree, piece) => { const fits = `rest ${piece.pressed}`; if (tree.fits !== fits) { wrap(tree, piece.shape, piece.mesh.userData.bend.pulls !== null ? piece : null); tree.fits = fits; } };
+  // Bends one point at a time into where bake() would put it: each once, until the pose or the shape at rest changes.
+  const bendSome = (tree, piece) => {
+    const { position, normal } = piece.mesh.geometry.attributes, pos = position.array, nrm = normal.array, a = piece.shape, n = piece.shapeN, stuck = piece.kind === 'sticker', f = bend(stuck ? piece.host : piece), o = new Float64Array(6), seen = (tree.seen ??= new Uint32Array(position.count)), bent = `${posed} ${piece.pressed}`;
+    if (tree.bent !== bent) { tree.bent = bent; tree.turn++; } const { turn } = tree;
+    return (k) => {
+      if (seen[k] === turn) return; seen[k] = turn; const i = k * 3;
+      f(a[i], a[i + 1], a[i + 2], n[i], n[i + 1], n[i + 2], o, stuck ? piece.near : k);
+      pos[i] = o[0]; pos[i + 1] = o[1]; pos[i + 2] = o[2]; nrm[i] = o[3]; nrm[i + 1] = o[4]; nrm[i + 2] = o[5];
+    };
+  };
   // The shader reads the shape at rest from attributes of its own, so position and normal can hold the bent shape for
   // picking and export without being bent a second time.
   const wire = (mesh, pulls = false) => {
@@ -543,6 +605,8 @@ export function doodle(strokes = [], { seed = 1, line = 0.055, eyes = true, gpu 
   const clear = (x, y, z) => (mouthAt && z > 0 ? THREE.MathUtils.smoothstep(hypot((x - mouthAt[0]) / mouthAt[2], (y - mouthAt[1]) / mouthAt[3]), 0.9, 1.9) : 1);
   const remark = (piece) => {
     if (piece.kind === 'mouth') { piece.shape = piece.base; piece.shapeN = piece.baseN; return; }
+    piece.pressed = (piece.pressed ?? 0) + 1;                // counts the shapes it has had at rest, for picking
+    const was = piece.mesh.userData.bend; if (was) was.baked = -1;      // what was baked is of the shape before
     const pos = piece.shape = piece.base.slice(), nrm = piece.shapeN = piece.baseN.slice(), out = [0, 0, 0], hit = [];
     for (const m of d.marks) for (let i = 0; i < pos.length; i += 3) {
       out[0] = out[1] = out[2] = 0;
@@ -916,8 +980,8 @@ export function doodle(strokes = [], { seed = 1, line = 0.055, eyes = true, gpu 
   const swellUp = ({ mesh }, k) => { const g = mesh.geometry, p = g.attributes.position.array, { center: c } = g.boundingSphere; for (let i = 0; i < p.length; i += 3) { p[i] = c.x + (p[i] - c.x) * k; p[i + 1] = c.y + (p[i + 1] - c.y) * k; p[i + 2] = c.z + (p[i + 2] - c.z) * k; } };
   // The processor bends it after all, and the shader draws position and normal as they are until the next gpuBend().
   const cpuBend = (piece, host = piece, near = -1) => { bendMesh(piece, host, near); const b = piece.mesh.userData.bend; b.u.uBendM.value.y = 0; b.baked = posed; };
-  // Bend every point into position and normal, as the shader does: none is put back between two others, so picking and
-  // export find the clay where it is drawn. Nothing is sent to the graphics card, which bends from the shape at rest.
+  // Bend every point into position and normal, as the shader does: none is put back between two others, so an
+  // export finds the clay where it is drawn. Nothing is sent to the graphics card, which bends from the shape at rest.
   const bake = (piece, host = piece.kind === 'sticker' ? piece.host : piece, near = piece.kind === 'sticker' ? piece.near : -1) => {
     const b = piece.mesh.userData.bend; if (b.u.uBendM.value.y < 0.5 || b.baked === posed) return;
     const { position, normal } = piece.mesh.geometry.attributes, pos = position.array, nrm = normal.array, a = piece.shape, n = piece.shapeN, f = bend(host), o = new Float64Array(6);
@@ -944,7 +1008,7 @@ export function doodle(strokes = [], { seed = 1, line = 0.055, eyes = true, gpu 
     const limb = (p) => [p.attach[0], p.attach[1], p.turn ?? 1, p.attach[0] < 0 ? -1 : 1], pack = (p, s, v) => [p.attach[0], p.attach[1], s * (p.turn ?? 1), v], span = (a, exact) => (exact ? [a, a] : [min(0, a), max(0, a)]);
     const tread = ([x, y, side], k, exact) => { const f = 1 - max(0, P.lift * side) * 0.24 * k; return [x, y, ...span(P.step * side * 0.34 * k, exact), exact ? [f] : [f, 1]]; };
     const wave = ([x, y, , side], k, exact) => [x, y, ...span(P.sway * k * side, exact)];
-    let box = b.box; const turns = [];
+    const turns = [];
     Q.set(0, 0, 0, 0);
     if (b.pulls !== null) {                                  // a body with limbs pulled out of it: each point knows which one it goes with
       const key = d.pulls.map((p) => limb(p)).join();
@@ -962,15 +1026,6 @@ export function doodle(strokes = [], { seed = 1, line = 0.055, eyes = true, gpu 
         if (keep) was.needsUpdate = true; else g.setAttribute('clayPull', new THREE.BufferAttribute(at, 4));
         Object.assign(b, { pulls: key, weights: host.swing, marked: host.shape, parts, still });
       }
-      if (go || P.sway) {                                    // what each limb moves, turned by itself, and the rest as it is
-        let [x0, y0, x1, y1] = b.still;
-        d.pulls.forEach((p, k) => {
-          const { box: q0, most: [s, v] } = b.parts[k]; if (q0[0] > q0[2]) return; let q = q0;
-          if (go && s) q = turnBox(q, ...tread(limb(p), s)); if (P.sway && v) q = turnBox(q, ...wave(limb(p), v));
-          x0 = min(x0, q[0]); y0 = min(y0, q[1]); x1 = max(x1, q[2]); y1 = max(y1, q[3]);
-        });
-        if (x0 <= x1) box = [x0, y0, box[2], x1, y1, box[5]];
-      }
     } else if (near >= 0 && host.stride) {                   // a sticker on such a body goes with the point under it, all of it alike
       const p = limb(d.pulls[host.from[near]]), sw = host.stride[near], sv = host.swing[near]; Q.set(...pack(d.pulls[host.from[near]], sw, sv));
       if (go && sw) turns.push(tread(p, sw, true)); if (P.sway && sv) turns.push(wave(p, sv, true));
@@ -986,7 +1041,21 @@ export function doodle(strokes = [], { seed = 1, line = 0.055, eyes = true, gpu 
     const legSide = host.turn ?? 1, armSide = px < 0 ? -1 : 1, swing = P.sway * (host.both ? 0.6 : 1);
     if (go && walk) turns.push(most(1.6, (side, k) => { side ??= legSide; return [P.step * side * 0.34 * k, 1 - max(0, P.lift * side) * 0.24 * k]; }));
     if (P.sway && sways) turns.push(most(1, (side, k) => [swing * (side ?? armSide) * k]));
-    const [x0, y0, z0, x1, y1, z1] = bentBox(box, { ...P, swell: M.x, foot: d.foot, height: d.height, wide: 9 / (d.width || 1), turns }), e = 1e-3 * (1 + max(x1 - x0, y1 - y0, z1 - z0));
+    // Bounds of the bent clay, from a box at rest: of the whole piece here, and of a small part of it when picking.
+    const now = P, how = { ...P, swell: M.x, foot: d.foot, height: d.height, wide: 9 / (d.width || 1), turns };
+    b.bound = ({ box, still, parts }) => {
+      if (b.pulls !== null && (go || now.sway)) {            // what each limb moves, turned by itself, and the rest as it is
+        let [x0, y0, x1, y1] = still;
+        d.pulls.forEach((p, k) => {
+          if (!parts[k]) return; const { box: q0, most: [s, v] } = parts[k]; if (q0[0] > q0[2]) return; let q = q0;
+          if (go && s) q = turnBox(q, ...tread(limb(p), s)); if (now.sway && v) q = turnBox(q, ...wave(limb(p), v));
+          x0 = min(x0, q[0]); y0 = min(y0, q[1]); x1 = max(x1, q[2]); y1 = max(y1, q[3]);
+        });
+        if (x0 <= x1) box = [x0, y0, box[2], x1, y1, box[5]];
+      }
+      return bentBox(box, how);
+    };
+    const [x0, y0, z0, x1, y1, z1] = b.bound(b), e = 1e-3 * (1 + max(x1 - x0, y1 - y0, z1 - z0));
     const s = g.boundingSphere; s.center.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); s.radius = hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + e;
   };
   // Bend everything on the processor now, every point as the shader does, so that the arrays of every mesh hold what
