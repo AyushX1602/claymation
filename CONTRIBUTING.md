@@ -16,6 +16,8 @@ No install needed for these, the pencil button on GitHub is enough:
 
 No idea yet? There are more under [good first issue](https://github.com/fournarin/claymation/labels/good%20first%20issue). Leave a comment on the one you want so two people don't do the same thing. The tests run by themselves on your pull request.
 
+For **v2.0** work (9:16 vertical clips, multi-shot scenes, and MP4 export), read the [Roadmap to v2.0](https://github.com/fournarin/claymation/discussions/305) first. If you'd like to help triage issues or test PRs, say hello in [#294](https://github.com/fournarin/claymation/discussions/294).
+
 Children use this too, so be kind and keep it suitable for them.
 
 ## Set up

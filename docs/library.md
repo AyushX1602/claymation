@@ -167,6 +167,7 @@ The front page's **Copy the code** gives you a scene file built on the same thin
 
 ```bash
 npx claymation creature.js --mp4 --size post
+npx claymation creature.js --size reel --fps 15 --mp4-fps 30   # for Reels, TikTok or Shorts: 30 fps, each pose held for two frames
 ```
 
 ## Words and logos
@@ -197,7 +198,7 @@ cd skills/claymation/assets && npx serve .
 # then open /stage/?scene=../scenes/breakfast.js, /games/pad-hop/ or /pages/landing/
 ```
 
-Add `?orbit` to look around, `?t=1.5` to hold a frame, and `?light=golden` (or `night`) to relight. Space pauses, and `s` saves a PNG.
+Add `?orbit` to look around, `?t=1.5` to hold a frame, and `?light=golden` (or `night`) to relight. On `/stage/`, `?safezone` shows a 9:16 frame with the parts that TikTok, Reels and Shorts cover shaded. Space pauses, and `s` saves a PNG.
 
 Headless rendering, which the agent uses to check its work, needs Node 22+ (ffmpeg too, for video). It needs no display or GPU:
 

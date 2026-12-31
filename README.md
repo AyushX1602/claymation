@@ -4,6 +4,8 @@
 
 <p align="center"><b>A clay kit for three.js and your coding agent.</b><br>Draw something and it comes alive. Describe a scene and it becomes a film.</p>
 
+<p align="center">Building <a href="https://github.com/fournarin/claymation/discussions/305"><b>v2.0</b> (9:16 vertical claymation clips)</a>: see <a href="https://github.com/fournarin/claymation/labels/good%20first%20issue">good first issues</a> to jump in.</p>
+
 <p align="center"><a href="https://news.ycombinator.com/item?id=51090336"><picture><source media="(prefers-color-scheme: dark)" srcset="gallery/number-one-dark.webp"><img src="gallery/number-one-light.webp" width="440" alt="Number one on Hacker News, 28 December 2026"></picture></a><br>Shared by <a href="https://x.com/threejs/status/2137535652090810645">Three.js</a>, on the <a href="https://tympanus.net/codrops/discover/claymation/">Codrops</a> Discover page, and built by <a href="#come-and-help">39 people</a>.</p>
 
 <p align="center"><a href="https://www.npmjs.com/package/claymation"><picture><source media="(prefers-color-scheme: dark)" srcset="https://fournarin.github.io/claymation/proof/npm-dark.svg"><img src="https://fournarin.github.io/claymation/proof/npm-light.svg" height="24" alt="On npm"></picture></a>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="https://github.com/fournarin/claymation/actions/workflows/test.yml?query=branch%3Amain"><picture><source media="(prefers-color-scheme: dark)" srcset="https://fournarin.github.io/claymation/proof/tests-dark.svg"><img src="https://fournarin.github.io/claymation/proof/tests-light.svg" height="24" alt="Tests on the main branch"></picture></a></p>

@@ -197,6 +197,37 @@ test('a page can embed the stage in its own canvas and read the backdrop colour'
   stage.dispose();
 });
 
+// The viewer's own inline script, run as written with a stand-in stage: which classes the page wears when it mounts.
+async function viewer(search) {
+  const fs = await import('node:fs'), os = await import('node:os');
+  const html = fs.readFileSync(path.join(root, 'assets', 'stage', 'index.html'), 'utf8');
+  const code = /<script type="module">([\s\S]*?)<\/script>/.exec(html)[1]
+    .replace("import { mountStage } from './stage.js';", 'const mountStage = globalThis.__mount;');
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'viewer-')), 'page.mjs');
+  fs.writeFileSync(file, code);
+  fakePage();
+  const worn = new Set(['waiting']);
+  document.body.classList = { add: (c) => worn.add(c), remove: (c) => worn.delete(c) };
+  document.getElementById = () => ({ remove() {} });
+  globalThis.location = { search, href: 'http://localhost/stage/' + search, origin: 'http://localhost' };
+  let atMount = null;
+  globalThis.__mount = async () => { atMount = [...worn]; };
+  await import(pathToFileURL(file).href);
+  return { html, atMount };
+}
+
+test('?safezone puts the guide on before the stage measures its canvas, and it is off without it', async () => {
+  assert.deepEqual((await viewer('?scene=../scenes/snail-log.js')).atMount, ['waiting']);
+  assert.deepEqual((await viewer('?scene=../scenes/snail-log.js&safezone')).atMount, ['waiting', 'safezone']);
+});
+
+test('the safe-zone guide is hidden by default and never takes a press', async () => {
+  const { html } = await viewer('');
+  assert.match(html, /\n\s*#safe \{ display: none;/);
+  assert.match(html, /\.safezone #safe \{ display: block;[^}]*pointer-events: none/);
+  for (const side of ['top', 'right', 'bottom']) assert.ok(html.includes(`<div class="${side}">`), side);
+});
+
 // The landing page's own inline script, run as written: hero canvas, no paper behind it, play only on screen, a pause button.
 async function landing({ reducedMotion = false } = {}) {
   const fs = await import('node:fs'), os = await import('node:os');

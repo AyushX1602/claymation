@@ -83,8 +83,8 @@ test('--frames writes PNG sequence without mp4, and --workers 2 matches --worker
   }
 });
 
-test('invalid --ss, --workers, --fps, --seconds, --grain, and --sheet exit with an error', () => {
-  for (const bad of [['--ss', '0'], ['--ss', '1.5'], ['--ss', '9'], ['--workers', '0'], ['--fps', 'abc'], ['--fps'], ['--seconds', '0'], ['--seconds'], ['--grain', 'abc'], ['--grain'], ['--sheet', '0']]) {
+test('invalid --ss, --workers, --fps, --mp4-fps, --seconds, --grain, and --sheet exit with an error', () => {
+  for (const bad of [['--ss', '0'], ['--ss', '1.5'], ['--ss', '9'], ['--workers', '0'], ['--fps', 'abc'], ['--fps'], ['--mp4-fps', '0'], ['--mp4-fps', '29.97'], ['--mp4-fps', 'abc'], ['--mp4-fps'], ['--seconds', '0'], ['--seconds'], ['--grain', 'abc'], ['--grain'], ['--sheet', '0']]) {
     assert.throws(() => render(bunny, '--size', '160x120', '--still', '0', ...bad, '--out', path.join(tmp, 'bad')));
   }
 });
@@ -343,6 +343,73 @@ test('video ffmpeg pipeline writes valid mp4/webp/gif and propagates fatal encod
   const badOut = path.join(tmp, 'odd-mp4');
   assert.throws(() => render(bunny, '--size', '161x121', '--seconds', '0.25', '--fps', '8', '--mp4', '--out', badOut));
   assert.ok(!fs.existsSync(`${badOut}.mp4`), 'partial mp4 cleaned up after fatal ffmpeg error');
+});
+
+// A ball that jumps to a new place on every pose, so that a frame blended from two poses would match neither.
+const hopper = path.join(tmp, 'hopper.mjs');
+fs.writeFileSync(hopper, `
+export const meta = { seconds: 0.6, fps: 15, loop: true };
+export function build({ THREE, scene, camera }) {
+  camera.position.set(0, 0, 9); camera.lookAt(0, 0, 0);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.9, 24, 16), new THREE.MeshStandardMaterial({ color: 0xd04020 }));
+  scene.add(ball);
+  return { update(t, frame) { ball.position.set(((frame * 5) % 9 - 4) * 0.6, ((frame * 2) % 9 - 4) * 0.35, 0); } };
+}
+`);
+const framePixels = (out, i) => PNG.sync.read(fs.readFileSync(path.join(`${out}-frames`, `f${String(i).padStart(4, '0')}.png`))).data;
+
+test('--mp4-fps 30 holds 12 and 15 fps poses as whole frames, the same with any --workers', (t) => {
+  try { for (const bin of ['ffmpeg', 'ffprobe']) execFileSync(bin, ['-version'], { stdio: 'ignore' }); } catch { t.skip('ffmpeg or ffprobe not installed'); return; }
+  const W = 160, H = 120;
+  const off = (a, b) => { let s = 0; for (let i = 0; i < a.length; i += 4) s += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]); return s / (W * H * 3); };
+  for (const [name, rate, seconds, holds] of [
+    ['on-twos', ['--fps', '15', '--mp4-fps', '30'], 0.6, [2, 2, 2, 2, 2, 2, 2, 2, 2]],
+    ['twelve', ['--fps', '12', '--mp4-fps=30'], 2 / 3, [3, 2, 3, 2, 3, 2, 3, 2]],
+    ['default', ['--fps', '12', '--mp4'], 2 / 3, [2, 2, 2, 2, 2, 2, 2, 2]],
+  ]) {
+    const outs = ['1', '2'].map((workers) => {
+      const out = path.join(tmp, `${name}-w${workers}`);
+      render(hopper, '--size', `${W}x${H}`, '--seconds', String(seconds), ...rate, '--frames', '--workers', workers, '--out', out);
+      return out;
+    });
+    const file = `${outs[0]}.mp4`, mp4 = fs.readFileSync(file);
+    assert.ok(mp4.equals(fs.readFileSync(`${outs[1]}.mp4`)), `${name}: --workers 2 writes the same mp4 as --workers 1`);
+    assert.ok(mp4.indexOf('moov') < mp4.indexOf('mdat'), `${name}: +faststart puts the index first`);
+
+    const fps = name === 'default' ? 24 : 30, count = holds.reduce((a, b) => a + b);
+    const { streams: [s] } = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-count_frames', '-show_streams', '-of', 'json', file], { encoding: 'utf8' }));
+    assert.deepEqual([s.codec_name, s.pix_fmt, s.r_frame_rate, s.avg_frame_rate, Number(s.nb_read_frames)], ['h264', 'yuv420p', `${fps}/1`, `${fps}/1`, count], name);
+    assert.ok(Math.abs(Number(s.duration) - seconds) < 1e-3, `${name}: ${s.duration} s long, not ${seconds}`);
+
+    const raw = execFileSync('ffmpeg', ['-v', 'error', '-i', file, '-f', 'rawvideo', '-pix_fmt', 'rgba', 'pipe:1'], { maxBuffer: 1 << 28, stdio: 'pipe' });
+    const poses = holds.map((_, i) => framePixels(outs[0], i));
+    const shown = holds.flatMap((n, pose) => Array(n).fill(pose));
+    shown.forEach((pose, f) => {
+      const errs = poses.map((p) => off(raw.subarray(f * W * H * 4, (f + 1) * W * H * 4), p));
+      const next = Math.min(...errs.filter((_, i) => i !== pose));
+      // Half of one pose and half of another would be about as far from both.
+      assert.ok(errs[pose] < next / 2, `${name}: video frame ${f} is pose ${pose} alone (off by ${errs[pose].toFixed(2)}, the next nearest by ${next.toFixed(2)})`);
+    });
+  }
+});
+
+test('a loop: false scene poses every frame once and in order, the same on every run', () => {
+  // Each pose is worked out from the one before it, so a frame skipped, repeated or out of order moves all the rest.
+  const sim = path.join(tmp, 'sim.mjs');
+  fs.writeFileSync(sim, fs.readFileSync(hopper, 'utf8').replace('loop: true', 'loop: false')
+    .replace('return { update(t, frame) {', 'let x = 0.3; return { update(t, frame) { x = 3.7 * x * (1 - x); ball.scale.setScalar(0.4 + x);'));
+  for (const fps of ['12', '15']) {
+    const [a, b, still] = ['a', 'b', 'still'].map((k) => path.join(tmp, `sim-${fps}-${k}`));
+    const size = ['--size', '160x120', '--fps', fps];
+    render(sim, ...size, '--seconds', '0.8', '--frames', '--workers', '1', '--out', a);
+    render(sim, ...size, '--seconds', '0.8', '--frames', '--workers', '2', '--out', b);
+    const n = Math.round(0.8 * fps);
+    assert.equal(fs.readdirSync(`${a}-frames`).length, n);
+    for (let i = 0; i < n; i++) assert.ok(framePixels(a, i).equals(framePixels(b, i)), `${fps} fps: frame ${i} is the same on both runs`);
+    // A still steps through the frames before it by itself, and has to arrive at the same pose.
+    render(sim, ...size, '--still', String((n - 1) / fps), '--out', still);
+    assert.ok(PNG.sync.read(fs.readFileSync(`${still}.png`)).data.equals(framePixels(a, n - 1)), `${fps} fps: --still matches the last video frame`);
+  }
 });
 
 test('--still --crop draws at ss resolution and --loopcheck succeeds on looping scene', () => {

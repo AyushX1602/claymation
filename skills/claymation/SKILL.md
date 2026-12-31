@@ -112,6 +112,16 @@ node scripts/render.mjs path/to/scene.js --clear --webp               # no paper
 node scripts/render.mjs path/to/scene.js --stats                      # build time, triangles, the costliest pieces
 ```
 
+For a 9:16 reel, look at 3 or 4 preview frames at the delivered shape before rendering the full clip. The middle time below is half of a 4 second scene; use half of your scene's length, and add a fourth still at the main action if it peaks somewhere else:
+
+```bash
+node scripts/render.mjs path/to/scene.js --size reel --still 0 --out out/reel-opening
+node scripts/render.mjs path/to/scene.js --size reel --still 2 --out out/reel-middle
+node scripts/render.mjs path/to/scene.js --size reel --still end --out out/reel-end
+```
+
+In each frame, keep the subject and any words clear of the top, bottom and right edges, where social apps put captions and buttons. The focus band should sit on the eyes or the action, not on empty set above or below. The opening frame has to read on its own, and the end frame should lead back into it. This is a framing check only; `--sheet 6` still shows the poses across the loop and `--loopcheck` still checks the wrap.
+
 Then check every item of the checklist below. Zoom into joins, eyes and edges with `--crop x,y,w,h` (a box in pixels of the full image): it is drawn at `--ss` times the size, so the detail is real, not blown-up pixels. Expect two or three rounds. The first render is never the one to deliver.
 
 Before you deliver, you can get a fresh pair of eyes on one part you are unsure of. Use it for a flaw you suspect but keep talking yourself out of. Don't use it to find flaws you haven't thought of: in a test it caught a flaw only when the question named it. Write one yes-or-no question about how that part looks, not whether it is there: "Do the waves read as water rolling in?", not "Are there waves?". Take the question from what you fought with in your rounds, or from a checklist item you were not sure you passed. A question taken from the prompt alone usually asks about the subject, which is the part that already works. Use a frame where the thing asked about is at rest: a still of a character mid-jump reads as floating. Give the reviewer that PNG and the question, and nothing else: not the prompt, the code or your notes. If you can start a subagent, start a new one for each question. If you can't, show the still and the question to the user. A NO is the next fix, with the reviewer's reason as the lead. If the same question fails twice and nothing in the kit or the references covers that thing, stop spending rounds on it: deliver, and tell the user what does not read yet. The test behind this step is in `evals/fresh-eyes/` in the claymation repo.
@@ -121,7 +131,7 @@ If `gl` will not load and you are on npm 12 or newer, run `npm install-scripts a
 ### 5. Deliver
 
 - **Still:** `--still t --size fullhd` (or `4k`). For the cleanest edges on a still up to full HD, add `--ss 3`.
-- **Clip:** `--mp4` (24 fps file, poses on twos). For a README or a post, use `--webp --width 640`. Animated WebP keeps the soft gradients that a GIF bands, at about a tenth of the size. Use `--gif` only where WebP is not accepted.
+- **Clip:** `--mp4` (24 fps file, poses on twos). For Reels, TikTok or Shorts, `--size reel --fps 15 --mp4-fps 30` makes a 30 fps file with each pose held for two frames. For a README or a post, use `--webp --width 640`. Animated WebP keeps the soft gradients that a GIF bands, at about a tenth of the size. Use `--gif` only where WebP is not accepted.
 - **Web page or hero section:** copy `assets/lib/` and `assets/stage/stage.js` into the site, keeping `lib/` and `stage/` side by side, then call `mountStage` on a canvas. See `references/web-and-games.md` and the landing page example. Pages need an import map for three 0.162.0 and must be served over http, not opened as a file.
 - **Game:** follow `assets/games/pad-hop/`. Keep the rules in a pure module with tests, keep the clay view separate, and put the HUD in HTML.
 - **3D model** (for Blender, a game engine, AR or a 3D print): `--glb` writes the pieces, the camera and the loop as stop-motion keyframes; `--glb --at t` one pose; `--glb --shapes` also the clay that bends its own points, like a `doodle()` or a `sea()` (a big file, so keep the loop short); `--obj --at t` one pose with the colours baked into the vertices. Add `--scale 0.05` for a true-size miniature in metres. Tell the user the finger marks and the boil are drawn by the shader and do not come along; the lumps and dents do.
@@ -139,7 +149,7 @@ Look at the actual frames, not at the code.
 - [ ] **Characters don't hide each other.** Where two characters are level (a race, a chase, a pair), `kit.overlap(camera, front, back)` stays under about 0.3 at the worst moment. A low camera with lanes one behind the other fails this: raise the camera, spread the lanes, or scale the far one up.
 - [ ] **Faces read.** The eyes have a bead highlight and look where the character is going. The face is readable at the delivered size.
 - [ ] **Contact.** Everything that stands on something has a soft contact shadow under it. Nothing hovers.
-- [ ] **Framing.** The subject fills the frame without touching the edges. No empty strip of floor in front and no bare corners: first renders nearly always have one, so look at all four edges. The focus band sits on the subject. Nothing important falls in the blurred top or bottom. For pages, check a tall (9:16) and a wide (16:9) render. For games, check `kit.reach` too: a side-scroller on a tall phone needs the camera behind the player (see "Frame the run for a phone too" in `references/web-and-games.md`).
+- [ ] **Framing.** The subject fills the frame without touching the edges. No empty strip of floor in front and no bare corners: first renders nearly always have one, so look at all four edges. The focus band sits on the subject. Nothing important falls in the blurred top or bottom. For a reel, check the opening, middle and end preview frames at `--size reel`: subject and words clear of the top, bottom and right social UI margins, focus band on the eyes or action. For pages, check a tall (9:16) and a wide (16:9) render. For games, check `kit.reach` too: a side-scroller on a tall phone needs the camera behind the player (see "Frame the run for a phone too" in `references/web-and-games.md`).
 - [ ] **Stop motion.** Motion moves on twos, with anticipation, squash on landing and an overshoot to settle. A loop closes: `--loopcheck` says so, and the last pose (`--still end`) is one small step from the first (`--still 0`).
 - [ ] **No depth or shadow artefacts.** No sawtooth along waterlines or intersections. If you see one, the near plane is too close (the stage uses 0.25); do not bring it nearer. No shadow acne and no stray shadows across the backdrop.
 - [ ] **Colour.** At most 5 or 6 main clay colours, in one family of warmth, with the backdrop quieter than the subject.
