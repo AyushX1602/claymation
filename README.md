@@ -160,7 +160,7 @@ The same files play live. This puts the balloon island into a page ([see one](ht
 } }</script>
 <canvas id="hero" style="display: block; background: #9fd3ea; width: 100%; aspect-ratio: 16 / 9"></canvas>
 <script type="module">
-  const kit = 'https://cdn.jsdelivr.net/npm/claymation@1.8.0/skills/claymation/assets/';
+  const kit = 'https://cdn.jsdelivr.net/npm/claymation@1.8.1/skills/claymation/assets/';
   const { mountStage } = await import(kit + 'stage/stage.js');
   await mountStage({ scene: kit + 'scenes/balloon-hill.js', canvas: document.querySelector('#hero'), clear: true });
 </script>

@@ -1,15 +1,25 @@
 # Changelog
 
-## Unreleased
+## 1.8.1 (2027-01-01)
 
 ### Changed
-- `mountStage()` rests while its canvas is off screen and carries on when it is back, as the README said it did. A canvas that is in no page plays on.
-- The README in other languages moved to `docs/readme/`, because npm showed the Chinese one on the package's page.
+- Shadows are crisp where a piece touches the ground and softer further off, as under a softbox. Scenes you already have get this too, and take a little longer to draw. `lampSize: 0` brings the old edge back, and `fastClay: true` keeps it (#352).
+- Pieces touch their shadows. A thin bright line used to run between the clay and its shadow. A sheet with no thickness now needs `side: THREE.DoubleSide` to cast one when the light is behind it (#348).
+- The clay's surface is worked out with less repeated work, to the same pixels (#347).
+- Finger marks on a `doodle()` are changed in place, so moving one takes a fraction of the time. By rickyjohndeluna-sys (#308, #340).
+- `mountStage()` rests while its canvas is off screen and carries on when it is back, as the README said it did. A canvas that is in no page plays on (#342).
+- A `doodle()` with a hat on keeps its face under the hat. `d.faceAt(x, y)` puts the face on another piece (#344).
+- The README in other languages moved to `docs/readme/`, because npm showed the Chinese one on the package's page (#342).
 
 ### Fixed
-- `dispose()` of a mounted stage gives back its shapes, materials, pictures, shadows and lens, and the WebGL context of a canvas that has left the page. Opening and closing a scene about 16 times used to make the browser drop the oldest one. `createStage()` has a `dispose()` too.
-- `kit.fitting()`, `kit.spelling()` and `kit.STICKERS` work inside a scene, as the docs show them.
-- The Svelte example in the docs had a sentence in the middle of its code.
+- `dispose()` of a mounted stage gives back its shapes, materials, pictures, shadows and lens, and the WebGL context of a canvas that has left the page. Opening and closing a scene about 16 times used to make the browser drop the oldest one. `createStage()` has a `dispose()` too (#342).
+- `kit.fitting()`, `kit.spelling()` and `kit.STICKERS` work inside a scene, as the docs show them (#342).
+- The birds in `balloon-hill.js` no longer fly through the house, the balloon and the cloud, nor the dragonfly in `lily-pond.js` through the frog (#343).
+- The Svelte example in the docs had a sentence in the middle of its code (#342).
+
+### On the site
+- Keep it can make a vertical 9:16 film or picture, with your creature clear of the buttons that TikTok, Reels and Shorts lay on top (#345).
+- A Face button chooses which piece has the face (#344).
 
 ## 1.8.0 (2026-12-31)
 
