@@ -131,7 +131,8 @@ test('picking finds the bent clay, and bends only what the ray can reach, sendin
   assert.ok(want && got && got.object === g && got.point.distanceTo(want.point) < 1e-3, 'the same spot on the same piece');
   const corners = (m, { a: i, b: j, c: k }) => [i, j, k].flatMap((n) => ['position', 'normal'].flatMap((of) => [0, 1, 2].map((c) => m.geometry.attributes[of].getComponent(n, c))));
   const picked = corners(g, got.face); assert.equal(versions(), sent, 'nothing sent');
-  gpuPulled.bake(); assert.ok(against(g, b).same, 'baked as the processor bends'); assert.deepEqual(picked, corners(g, got.face), 'the corners of the triangle that was hit were bent as bake() bends them');
+  assert.ok(!against(g, b).same, 'only the points near the ray are bent');
+  gpuPulled.bake(); assert.ok(against(g, b).same, 'bake() then bends all the others, as the processor does'); assert.deepEqual(picked, corners(g, got.face), 'the corners of the triangle that was hit were bent as bake() bends them');
   assert.equal(g.userData.bend.u.uBendM.value.y, 1, 'the shader still bends it');
   const hat = gpuPulled.stuck[0].lumps[0].mesh.userData.bend; gpuPulled.pose({ ...pose, squash: 0.9 }); const was = [g.userData.bend.baked, hat.baked];
   ray.set(camera.position, new THREE.Vector3(0, 1, 0)); assert.equal(hit(gpuPulled), undefined); assert.deepEqual([g.userData.bend.baked, hat.baked], was, 'a ray that cannot reach it bakes nothing');
