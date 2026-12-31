@@ -6,3 +6,5 @@ gallery/.reel-*/
 gallery/.breakdown-*/
 .DS_Store
 package-lock.json
+.freebuff/
+freebuff-chat-*.md
