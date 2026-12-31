@@ -89,3 +89,19 @@ test('the snail has a low closed body, a round shell and two feelers', () => {
   }
   for (const [x, y] of snail.lines.flat()) assert.ok(x >= 0 && x <= 100 && y >= 0 && y <= 100);
 });
+
+test('the frog has two eye bumps on a closed body, folded back legs and two front feet', () => {
+  const frog = SKETCHES.find(({ name }) => name === 'a frog');
+  assert.ok(frog, 'Draw one for me offers a frog');
+  const [body, ...legs] = frog.lines;
+  assert.deepEqual(body[0], body.at(-1));
+  const top = (points) => Math.min(...points.map(([, y]) => y));
+  const [left, right] = [body.filter(([x]) => x < 50), body.filter(([x]) => x > 50)];
+  assert.ok(top(left) < body[0][1] && top(right) < body[0][1], 'a bump for an eye on each side of the dip');
+  assert.equal(legs.length, 4);
+  for (const leg of legs) {
+    assert.ok(body.some(([x, y]) => x === leg[0][0] && y === leg[0][1]), 'each leg starts on the body');
+    assert.equal(leg.at(-1)[1], 97, 'each foot stands on the table');
+  }
+  assert.equal(legs.filter((leg) => Math.min(...leg.map(([, y]) => y)) < leg[0][1]).length, 2, 'the back legs fold up above the hip');
+});
