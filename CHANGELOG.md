@@ -8,7 +8,7 @@
 - The clay's surface is worked out with less repeated work, to the same pixels (#347).
 - Finger marks on a `doodle()` are changed in place, so moving one takes a fraction of the time. By rickyjohndeluna-sys (#308, #340).
 - `mountStage()` rests while its canvas is off screen and carries on when it is back, as the README said it did. A canvas that is in no page plays on (#342).
-- A `doodle()` with a hat on keeps its face under the hat. `d.faceAt(x, y)` puts the face on another piece (#344).
+- A hat added to a `doodle()` no longer takes its face. `d.faceAt(x, y)` puts the face on another piece (#344).
 - The README in other languages moved to `docs/readme/`, because npm showed the Chinese one on the package's page (#342).
 
 ### Fixed
