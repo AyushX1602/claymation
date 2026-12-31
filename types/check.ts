@@ -33,7 +33,7 @@ export async function use(renderer: THREE.WebGLRenderer) {
   lens.render(new Clock({ fps: 12 }).frame);
   const letters: number = textShape(GLYPH_CHARS.slice(0, 5)).letters.length;
   const page = await mountStage({ scene, canvas: document.createElement('canvas') });
-  page.pause();
+  page.pause(); page.dispose(); stage.dispose();
   squash(own, hop(0.2).s);
   return [glb.byteLength, obj.length, mtl.length, letters, page.quality()];
 }

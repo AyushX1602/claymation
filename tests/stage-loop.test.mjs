@@ -65,5 +65,15 @@ test('a scene gets the stickers with the rest of the kit, as docs/library.md sho
     put = d.stuck.length; scene.add(d.group);
   } }, { renderer, width: 64, height: 36, headless: true });
   assert.equal(put, 4);
+  stage.shoot(0); stage.dispose();
+});
+
+test('dispose() gives back everything the scene, its shadows and its lens held', async () => {
+  const before = { ...renderer.info.memory };
+  const stage = await createStage({ build({ kit, scene }) { scene.add(kit.piece(kit.sd.sphere(0, 0.4, 0, 0.4), [-0.5, -0.1, -0.5, 0.5, 0.9, 0.5], 0xd8453b)); } }, { renderer, width: 64, height: 36, headless: true });
   stage.shoot(0);
+  assert.ok(renderer.info.memory.geometries > before.geometries && renderer.info.memory.textures > before.textures);
+  stage.dispose();
+  assert.ok(renderer.info.memory.textures <= before.textures, `${renderer.info.memory.textures} textures, ${before.textures} before`);
+  assert.ok(renderer.info.memory.geometries <= before.geometries, `${renderer.info.memory.geometries} geometries, ${before.geometries} before`);
 });

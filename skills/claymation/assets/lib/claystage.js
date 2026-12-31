@@ -6,6 +6,7 @@
 //   stage.pose(1.5);                      // pose it without rendering (to export a model)
 //   if (stage.step(dt)) { ... }           // advance real time; renders only when a new stop-motion frame is due
 //   stage.resize(w, h);                   // after the canvas changes size
+//   stage.dispose();                      // give back what the scene and its lens hold on the graphics card
 //
 // A scene module exports `meta` and `build(ctx)`. build may return { update(t, frame, clock), resize(aspect) }.
 // ctx holds { THREE, kit, scene, camera, set, renderer, aspect, width, height, headless, meta }.
@@ -23,7 +24,8 @@ const kit = { ...claykit, ...claytext, ...claydoodle, STICKERS, fitting, spellin
 
 export const DEFAULT_META = { size: [1280, 720], fps: 12, seconds: 4, loop: true, light: 'studio', set: {}, lens: {} };
 
-function disposePartialScene(scene) {
+// Everything a scene holds on the graphics card. The renderer is the caller's, and stays.
+function disposeScene(scene) {
   const geos = new Set(), mats = new Set(), texs = new Set(), rts = new Set(), lights = new Set(), inst = [];
   if (scene.background?.isTexture) texs.add(scene.background);
   if (scene.environment?.isTexture) texs.add(scene.environment);
@@ -71,7 +73,7 @@ export async function createStage(mod, { renderer, width, height, headless = fal
     live = (await mod.build(ctx)) || {};
     lens = meta.lens === false ? null : clayLens(renderer, scene, camera, meta.lens);
   } catch (e) {
-    disposePartialScene(scene);
+    disposeScene(scene);
     throw e;
   }
 
@@ -119,5 +121,6 @@ export async function createStage(mod, { renderer, width, height, headless = fal
       renderer.shadowMap.needsUpdate = true;      // a scene may move pieces to fit a new shape of screen
       lens?.setSize();
     },
+    dispose() { disposeScene(scene); try { lens?.composer.dispose(); } catch {} },
   };
 }

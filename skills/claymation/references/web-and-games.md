@@ -6,8 +6,8 @@ A clay scene runs in the browser on the same code as the headless renderer (`cla
 
 ```
 your-site/
-  clay/lib/claykit.js  claywasm.js  claypost.js  claystage.js  (from assets/lib/)
-  clay/stage/stage.js                                (from assets/stage/)
+  clay/lib/             (all of assets/lib/: its files import each other)
+  clay/stage/stage.js   (from assets/stage/)
   clay/scenes/your-scene.js
   index.html
 ```
@@ -45,7 +45,7 @@ The result is the stage (`meta`, `scene`, `camera`, `set`, `clock`, `live` (what
 - `play()` and `pause()`
 - `sample(u, v)`: the rendered colour at a point, as CSS `rgb()`
 - `quality()`: 1, or less once slow frames made the stage lower its resolution
-- `dispose()`
+- `dispose()`: stops it and gives back all it holds on the graphics card. Mount the next scene on a new canvas
 - `renderer` and `controls`
 
 Sculpting takes a second or two (`--stats` shows how long), so show a short loading note and let the page paint before it starts. `mountStage` waits one frame for you.
@@ -74,7 +74,7 @@ For a reel, add `&safezone` there. The view becomes a 9:16 frame in a window of 
 
 - **Blend the set into the page.** Turn the vignette off (`overrides: { lens: { vignette: 0 } }`) and fade the canvas edges with a radial `mask-image`. Then set the page background to the rendered backdrop colour: `document.documentElement.style.setProperty('--sky', stage.sample(0.5, 0.06))`. Light and tone mapping change the backdrop colour a little, so sample it rather than reusing `meta.set.backdrop`. Keep that strip of sky clear: nothing that moves (birds, a bobbing balloon, a drifting cloud) may pass through the point you sample, or the page can load with a brown sky.
 - **Give the scene a role and a label** (`role="img" aria-label="..."`) that describes what is shown.
-- **Play only when it can be seen.** An `IntersectionObserver` pauses the stage off screen.
+- **Play only when it can be seen.** `mountStage` does this by itself: the scene rests while its canvas is off screen.
 - **Respect reduced motion.** `mountStage` starts paused on a good still frame (`meta.still`, or 40% through the loop) when the system asks for reduced motion. Do not override that with your own `play()`.
 - **Give a pause button.** WCAG 2.2.2 requires a way to pause anything that moves for more than 5 seconds. Remember that the user paused, so scrolling away and back does not restart it.
 - **Frame for every screen shape.** A hero is often tall on phones and wide on desktops. Give `kit.frame` a `tallDir` and a narrower `width` for tall screens, and check both with `--size reel` and `--size hd`.
@@ -103,4 +103,4 @@ Input lands on the next stop-motion frame, which is at most 1/12 s later. The ru
 - Repeated pieces should be clones of two or three sculpted variants. Big flat pieces should use low `detail`.
 - Renders happen only on new frames (12 a second), so a heavy scene costs less than it would at 60 fps. The cost that grows fastest is pixels: clay is shaded per pixel (finger marks, sheen, soft shadows), and a full window on a sharp laptop screen is 5 to 8 million of them. So the stage draws at most `maxPixels` (2.2 million by default) whatever the screen, and lowers its resolution a step at a time when frames still run long. The lens blur and grain hide the difference. Leave both on, and lower `maxPixels` for a small decorative hero rather than raise it.
 - Orbit and resizes redraw without working the shadows out again; a new pose does. A scene that moves pieces outside `update` should set `renderer.shadowMap.needsUpdate = true` itself.
-- Call `stage.dispose()` when a single-page app leaves the page.
+- Call `stage.dispose()` when a single-page app leaves the page, and take the canvas out with it. A browser allows a page only about 16 WebGL contexts, and a canvas that has left the page gives its own back.
