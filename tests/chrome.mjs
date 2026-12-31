@@ -71,4 +71,8 @@ async function openTab(port) {
   };
   return tab;
 }
+// For t.go(url, { init: undrawn }): the page runs as always and its shaders are compiled, but nothing is drawn until
+// t.js('undrawn = false'). With no graphics chip a frame of clay can take seconds, and every click and every step of a
+// stroke waits for one.
+export const undrawn = `window.undrawn = true; for (const { prototype: gl } of [WebGLRenderingContext, WebGL2RenderingContext]) for (const k of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements']) { const draw = gl[k]; if (draw) gl[k] = function (...a) { if (!window.undrawn) draw.apply(this, a); }; }`;
 export const circle = (cx, cy, r, n = 36, turns = 1.06) => Array.from({ length: n }, (_, i) => { const a = (i / (n - 1)) * Math.PI * 2 * turns; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; });
