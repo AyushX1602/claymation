@@ -13,7 +13,7 @@ const createGL = require('gl');
 
 function fakePage({ width = 320, height = 180, reducedMotion = false } = {}) {
   const gl = createGL(width * 2, height * 2, { preserveDrawingBuffer: true });
-  const listeners = {}, frames = [], observers = [];
+  const listeners = {}, frames = [], observers = [], views = [];
   const canvas = {
     clientWidth: width, clientHeight: height, width: 0, height: 0, style: {},
     getContext: (name) => (name === 'webgl2' ? null : gl),
@@ -33,6 +33,7 @@ function fakePage({ width = 320, height = 180, reducedMotion = false } = {}) {
   globalThis.requestAnimationFrame = (cb) => { frames.push(cb); return frames.length; };
   globalThis.cancelAnimationFrame = () => { frames.length = 0; };
   globalThis.ResizeObserver = class { constructor(cb) { this.cb = cb; observers.push(this); } observe() {} disconnect() {} };
+  globalThis.IntersectionObserver = class { constructor(cb) { this.cb = cb; views.push(this); } observe() {} disconnect() { views.splice(views.indexOf(this), 1); } };
   globalThis.addEventListener = (type, fn) => { (listeners[type] ||= []).push(fn); };
   globalThis.removeEventListener = (type, fn) => { listeners[type] = (listeners[type] || []).filter((f) => f !== fn); };
   globalThis.URL.createObjectURL = () => 'blob:x';
@@ -44,7 +45,8 @@ function fakePage({ width = 320, height = 180, reducedMotion = false } = {}) {
   const key = (k) => (listeners.keydown || []).forEach((fn) => fn({ key: k, code: k === ' ' ? 'Space' : 'Key' + k.toUpperCase(), target: {}, preventDefault() {} }));
   // Run the waiting frames with a timestamp from before now, as a browser can after a long task.
   const stale = (ms) => { const cbs = frames.splice(0); cbs.forEach((cb) => cb(now - ms)); };
-  return { gl, canvas, run, flush, key, observers, stale };
+  const show = (on) => views.forEach((v) => v.cb([{ isIntersecting: on }]));      // scrolled into view, or away
+  return { gl, canvas, run, flush, key, observers, views, show, stale };
 }
 
 async function mount(page, params = '', scene = '../scenes/starter.js', options = {}) {
@@ -86,6 +88,30 @@ test('?t= holds one frame and ?fps= changes the frame rate', async () => {
   const eight = await mount(page2, 'fps=8');
   assert.equal(eight.meta.fps, 8);
   eight.dispose();
+});
+
+test('a canvas rests while it is off screen, and carries on unless it was paused', async () => {
+  const page = fakePage(), stage = await mount(page);
+  const moving = () => { const f = stage.clock.frame; page.run(400); return stage.clock.frame !== f; };
+  assert.ok(moving(), 'plays in view');
+  page.show(false); assert.ok(!moving(), 'rests off screen');
+  page.show(true); assert.ok(moving(), 'carries on');
+  page.show(false); stage.pause(); page.show(true); assert.ok(!moving(), 'coming back does not undo a pause');
+  stage.play(); page.show(false); page.canvas.isConnected = false; assert.ok(moving(), 'a canvas in no page is not off screen: something else may be showing it');
+  stage.dispose();
+});
+
+test('dispose() stops the stage, and only a canvas that has left the page loses its context', async () => {
+  for (const connected of [true, false]) {
+    const page = fakePage(), stage = await mount(page);
+    let lost = 0; stage.renderer.forceContextLoss = () => { lost++; };
+    const f = stage.clock.frame; stage.dispose(); stage.dispose();
+    page.canvas.isConnected = connected;      // some frameworks take it out just after
+    await new Promise((r) => setTimeout(r, 5));
+    page.run(400); assert.equal(stage.clock.frame, f); assert.equal(page.views.length, 0);
+    assert.equal(stage.renderer.info.memory.geometries, 0); assert.equal(stage.renderer.info.memory.textures, 0);
+    assert.equal(lost, connected ? 0 : 1);
+  }
 });
 
 test('reduced motion starts paused', async () => {
@@ -240,19 +266,16 @@ async function landing({ reducedMotion = false } = {}) {
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'landing-')), 'page.mjs');
   fs.writeFileSync(file, code);
   const button = { textContent: '', attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, onclick: null };
-  const io = [];
   document.baseURI = pathToFileURL(dir + '/').href;
   document.getElementById = (id) => ({ hero: page.canvas, toggle: button })[id];
   page.canvas.parentElement = { classList: { add() {} } };
   globalThis.location = { search: '' };
-  globalThis.IntersectionObserver = class { constructor(cb) { io.push(cb); } observe() {} };
   const done = import(pathToFileURL(file).href);
   await page.flush();
   await done;
   const stage = globalThis.__stage;
-  const show = (on) => io.forEach((cb) => cb([{ isIntersecting: on }]));
   const moving = () => { const f = stage.clock.frame; page.run(400); return stage.clock.frame !== f; };
-  return { stage, button, show, moving };
+  return { stage, button, show: page.show, moving };
 }
 
 test('the landing page lets its own sky through, plays on screen only, and can be paused', async () => {

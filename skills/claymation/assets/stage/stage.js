@@ -15,7 +15,10 @@
 // lens), so a frame is never drawn at more than maxPixels, however sharp the screen; the lens and grain hide the
 // difference. If frames still run long on a slow GPU, the page lowers its resolution a step at a time until they
 // fit. Orbit redraws once per screen refresh at most, and reuses the shadows, which only change when the scene moves.
-// Returns the stage from claystage.js plus play(), pause(), sample(u, v) and dispose().
+// It rests while the canvas is off screen, and carries on when it is back, unless it was paused.
+// Returns the stage from claystage.js plus play(), pause() and sample(u, v). Its dispose() stops it and gives back all it
+// holds on the graphics card. A canvas that has left the page by then gives up its WebGL context too, because a browser
+// allows a page only about 16 of them: use a new canvas for the next stage.
 
 import * as THREE from 'three';
 import { createStage } from '../lib/claystage.js';
@@ -44,7 +47,9 @@ export async function mountStage({ scene, canvas, params = new URLSearchParams()
   await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
   const [w, h] = size();
   if (clear) { overrides.lens = overrides.lens === false ? false : { ...overrides.lens, clear: true, vignette: 0 }; renderer.setClearColor(0, 0); }
-  const stage = await createStage(mod, { renderer, width: w, height: h, overrides });
+  // Taking the canvas off the page comes just before or just after dispose(), depending on the framework: look a moment later.
+  const letGo = () => { renderer.dispose(); setTimeout(() => { if (canvas.isConnected === false) renderer.forceContextLoss(); }, 0); };
+  const stage = await createStage(mod, { renderer, width: w, height: h, overrides }).catch((e) => { letGo(); throw e; });
   if (clear) { for (const o of stage.live?.bleeds ?? []) o.visible = false; stage.set.backdrop.visible = false; stage.scene.background = null; }
   if (fullPage && mod.meta?.set?.backdrop != null) document.body.style.background = '#' + new THREE.Color(mod.meta.set.backdrop).getHexString();
 
@@ -66,6 +71,13 @@ export async function mountStage({ scene, canvas, params = new URLSearchParams()
   let playing = still == null && !calm.matches;
   stage.shoot(still ?? stage.meta.still ?? stage.meta.seconds * 0.4);
 
+  // Nobody sees a canvas that is scrolled away, so it rests. One that is in no page, such as the picture on a screen in
+  // another three.js scene, is never on screen by this measure, and plays on.
+  let inView = true;
+  const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver((seen) => { inView = seen.at(-1).isIntersecting; }) : null;
+  io?.observe(canvas);
+  const resting = () => !inView && canvas.isConnected !== false;
+
   // The frame timer: a frame the GPU struggles with delays the next screen refresh. If most of the last few drawn
   // frames were followed by a refresh more than 45 ms late, draw at a lower resolution (never below 0.55 of it).
   let last = performance.now(), raf = 0, drawnAt = 0, late = [];
@@ -82,7 +94,7 @@ export async function mountStage({ scene, canvas, params = new URLSearchParams()
         late = [];
       }
     }
-    let drew = playing && stage.step(dt);
+    let drew = playing && !resting() && stage.step(dt);
     if (dirty && !drew) { stage.redraw(); drew = true; }
     dirty = false;
     if (drew) drawnAt = now;
@@ -121,6 +133,12 @@ export async function mountStage({ scene, canvas, params = new URLSearchParams()
     gl.readPixels(Math.floor(u * (gl.drawingBufferWidth - 1)), Math.floor((1 - v) * (gl.drawingBufferHeight - 1)), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
     return `rgb(${px[0]} ${px[1]} ${px[2]})`;
   };
-  const dispose = () => { cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('keydown', onKey); controls?.dispose(); renderer.dispose(); };
+  const freeStage = stage.dispose;
+  let gone = false;
+  const dispose = () => {
+    if (gone) return;
+    gone = true; cancelAnimationFrame(raf); ro.disconnect(); io?.disconnect(); removeEventListener('keydown', onKey); controls?.dispose();
+    freeStage(); letGo();
+  };
   return Object.assign(stage, { renderer, controls, play, pause, sample, dispose, quality: () => quality });
 }

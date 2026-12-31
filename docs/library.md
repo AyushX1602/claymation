@@ -84,7 +84,7 @@ And in Svelte:
 
 ```svelte
 <script>
-  import { onMount } from 'svelte'; `kit.spelling(d, [..."MIA"])` says where the letters of a word go (they are stickers too, `A` to `Z` and `n0` to `n9`).
+  import { onMount } from 'svelte';
   import { mountStage } from 'claymation/mount';
   import * as island from 'claymation/scenes/balloon-hill.js';
 
@@ -106,7 +106,7 @@ The pieces are there on their own too, for a three.js app of your own: `piece()`
 
 ## Drawings that come alive
 
-`doodle()` takes lines somebody drew and makes them clay. A line that closes is a body, an open one is a rolled coil, and the first line gets the face. `alive()` moves it on, one pose at a time, and gives it things to do. `d.stick({ sticker: 'glasses', ...kit.fitting(d, 'glasses') })` presses a ready-made piece on where it belongs; `Object.keys(kit.STICKERS)` names them all.
+`doodle()` takes lines somebody drew and makes them clay. A line that closes is a body, an open one is a rolled coil, and the first line gets the face. `alive()` moves it on, one pose at a time, and gives it things to do. `d.stick({ sticker: 'glasses', ...kit.fitting(d, 'glasses') })` presses a ready-made piece on where it belongs; `Object.keys(kit.STICKERS)` names them all. `kit.spelling(d, [..."MIA"])` says where the letters of a word go (they are stickers too, `A` to `Z` and `n0` to `n9`).
 
 ```js
 const d = kit.doodle([{ points: [[0, 0], [0.5, 1.2], [1, 0], [0, 0]], color: 0xdb3f28 }], { seed: 3 });
