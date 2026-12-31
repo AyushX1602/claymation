@@ -147,6 +147,7 @@ The acts it knows:
 | `no` | shakes left, right, left with its eyes going along, as if saying no |
 | `shiver` | pulls in with its eyes half shut and trembles, then breathes out |
 | `cheer` | two quick little jumps with its arms up and a big smile |
+| `spin` | crouches, hops through one full turn with its arms out, then squashes on landing |
 | `amazed` | pops up with its mouth open |
 | `go` | picks the walk that suits the body: `walk` with legs, `creep` if it is long and low, `waddle` for the rest |
 

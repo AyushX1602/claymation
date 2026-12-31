@@ -77,7 +77,7 @@ export function drawing({ who = [], draw = true, seconds = 8, tall, middle } = {
   return { meta, build({ THREE, kit, scene, camera, aspect }) {
     view(kit, camera, aspect, tall, middle);
     const cast = who.map(({ seed = 1, ops }, i) => {
-      const d = kit.doodle([], { seed }); ops.forEach((o) => perform(d, o));
+      const d = kit.doodle([], { seed, gpu: true }); ops.forEach((o) => perform(d, o));
       const low = Math.min(...ops[0].stroke.map((p) => p[1])), base = Math.max(0, low + d.foot), life = kit.alive(d, { seed, calm: true });
       // later lines were drawn in the creature's own space: put them back on the paper beside the first one
       const pens = ops.filter((o) => o.stroke).map((o, k) => {
@@ -124,7 +124,7 @@ export function starring(show, { who = [], size = [1080, 1080], still = show.met
     // A drawing has a front and hardly a side: it turns toward where it is going, but never out of our sight.
     const front = Math.atan2(view.dir?.[0] ?? 0, view.dir?.[2] ?? 1), turn = () => { group.rotation.y = front + 0.6 * Math.sin(group.rotation.y - front); };
     const put = ({ seed = 1, ops }, home, tall, wide, beside) => {
-      const d = kit.doodle([], { seed }); ops.forEach((o) => perform(d, o));
+      const d = kit.doodle([], { seed, gpu: true }); ops.forEach((o) => perform(d, o));
       const box = new THREE.Group(), k = beside ? Math.max(0.45 * tall / d.height, Math.min(beside * 0.9, 1.5 * tall / d.height, 2.2 * tall / d.width)) : Math.min(tall / d.height, wide / d.width); box.scale.setScalar(k); box.position.x = -(d.origin[0] + (d.left + d.right) / 2) * k; box.add(d.group); home.add(box);
       d.group.traverse((o) => { if (o.material?.userData.clay) o.material.userData.clay.uClayDetail.value *= 0.85; });   // a set's sun rakes across the marks
       const mid = (d.left + d.right) / 2, eyes = d.eyes.reduce((s, e) => s + e.p[0], 0) / (d.eyes.length || 1);

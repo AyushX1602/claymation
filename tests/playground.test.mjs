@@ -145,6 +145,26 @@ test('the jellyfish is in the picker, squeezes its bell, keeps its tentacles on,
   frames.forEach((frame, i) => assert.ok(apart(frame, frames[(i + 1) % frames.length]) > 0.02, `it keeps swimming after frame ${i}`));
 });
 
+test('the relay rover is in the picker and its motion closes without hidden state', async () => {
+  assert.match(read('site/playground/index.html'), /<option value="relay-rover">A moon relay rover<\/option>/);
+  assert.match(read('site/playground/playground.js'), /const EXAMPLES = \[[^\]]*'relay-rover'/);
+  const three = createRequire(path.join(repo, 'skills/claymation/package.json')).resolve('three').replace(/three\.cjs$/, 'three.module.js');
+  const THREE = await import(pathToFileURL(three).href), kit = await import('../skills/claymation/assets/lib/index.js');
+  const { meta, build } = await import('../skills/claymation/assets/scenes/relay-rover.js'), scene = new THREE.Scene();
+  const show = await build({ THREE, kit, scene, set: kit.claySet(scene, meta.set), camera: new THREE.PerspectiveCamera(), aspect: 16 / 9 });
+  const pose = (t) => {
+    const at = [];
+    show.update(t); scene.updateMatrixWorld(true);
+    scene.traverse((o) => at.push(...o.matrixWorld.elements));
+    return at;
+  };
+  const apart = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+  const start = pose(0), middle = pose(meta.seconds / 4);
+  assert.ok(apart(start, middle) > 0.1, 'the rover and relay visibly move');
+  assert.ok(apart(start, pose(meta.seconds)) < 1e-9, 'the loop returns to its first pose');
+  assert.deepEqual(pose(0), start, 'seeking to the first pose is independent of the previous frame');
+});
+
 test('the splitter announces its range and value, and Home and End move it to the ends', () => {
   const html = read('site/playground/index.html'), js = read('site/playground/playground.js');
   const tag = html.match(/<div id="splitter"[^>]*>/)[0];

@@ -126,6 +126,7 @@ test('its code is a scene that builds, draws itself, and ends with everybody on 
   const file = path.join(out, 'mine.js'); fs.writeFileSync(file, code.replace('claymation/doodle', './scenes/doodle.js'));
   for (const { meta, build } of [await load(file), scene]) {
     const s = new THREE.Scene(), camera = new THREE.PerspectiveCamera(), live = build({ THREE, kit, scene: s, camera, aspect: 0.8, headless: true });
+    assert.ok(live.cast.every(({ d }) => d.gpu), 'the vertex shader poses every creature');
     const shown = () => live.cast.filter((c) => c.d.group.visible).length, frames = meta.seconds * meta.fps;
     live.update(0, 0); assert.equal(shown(), 0, 'it opens on the drawing');
     for (let f = 1; f < frames; f++) live.update(f / meta.fps, f);
@@ -166,6 +167,7 @@ test('a drawing can take the place of the star in each scene the page offers', a
     const src = fs.readFileSync(new URL(`../skills/claymation/assets/scenes/${name}.js`, import.meta.url), 'utf8'); assert.ok(/star: \{ group: \w+/.test(src) && /view: \{ target:/.test(src), `${name} says who its star is and where to look from`);
     let hosted = 0; const host = { meta: show.meta, build: () => ({ star: { group, height: 1, width: 1, view: { target: [0, 0.5, 0], width: 4, height: 3 }, others: [[1, 0.2, 0, 0.6]] }, update(t) { hosted++; group.position.y = Math.max(0, Math.sin(t * 4)); } }) };
     const film = starring(host, { who }), live = film.build({ THREE, kit, scene, set: { backdrop: { material: {} } }, camera: new THREE.PerspectiveCamera(), aspect: 1 });
+    assert.ok(live.cast.every(({ d }) => d.gpu), 'the vertex shader poses every creature');
     assert.equal(live.cast.length, 2); assert.equal(group.children.length, 1, 'the one who played it before has gone');
     for (let f = 0; f < 30; f++) live.update(f / 12, f);
     const a = live.cast[0].d.current().squash; live.update(5 / 12, 5); live.update(29 / 12, 29); assert.equal(live.cast[0].d.current().squash, a, 'any frame can be shot again');
