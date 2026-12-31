@@ -510,7 +510,7 @@ export function doodle(strokes = [], { seed = 1, line = 0.055, eyes = true, gpu 
   const install = (piece, mesh) => {
     if (piece.mesh) { hull.remove(piece.mesh); piece.mesh.geometry.dispose(); piece.mesh.material.dispose(); }
     const g = mesh.geometry; g.computeBoundingBox();
-    Object.assign(piece, { mesh, base: g.attributes.position.array.slice(), baseN: g.attributes.normal.array.slice(), low: g.boundingBox.min.y });
+    Object.assign(piece, { mesh, base: g.attributes.position.array.slice(), baseN: g.attributes.normal.array.slice(), low: g.boundingBox.min.y, shape: null, shapeN: null, baseBox: null, markIndex: null, markSnap: null, markMouth: null, markedVerts: null, markVer: 0 });
     mesh.userData.piece = piece; mesh.raycast = raycast; hull.add(mesh); if (piece === body) loosen(); remark(piece);
     if (gpu) wire(mesh, piece === body && Boolean(body.swing));
   };
@@ -541,16 +541,114 @@ export function doodle(strokes = [], { seed = 1, line = 0.055, eyes = true, gpu 
   // A finger never takes the smile off a face: marks fade out where the mouth is.
   let mouthAt = null, own = null;
   const clear = (x, y, z) => (mouthAt && z > 0 ? THREE.MathUtils.smoothstep(hypot((x - mouthAt[0]) / mouthAt[2], (y - mouthAt[1]) / mouthAt[3]), 0.9, 1.9) : 1);
+  const markBox = (m) => {
+    const reach = m.r * 2.6; let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+    for (let i = 0; i < m.path.length; i++) { const [x, y, z] = m.path[i].p; if (x < x0) x0 = x; if (y < y0) y0 = y; if (z < z0) z0 = z; if (x > x1) x1 = x; if (y > y1) y1 = y; if (z > z1) z1 = z; }
+    return [x0 - reach, y0 - reach, z0 - reach, x1 + reach, y1 + reach, z1 + reach];
+  };
+  const boxesHit = (a, b) => a[0] <= b[3] && a[3] >= b[0] && a[1] <= b[4] && a[4] >= b[1] && a[2] <= b[5] && a[5] >= b[2];
+  const inBox = (x, y, z, b) => x >= b[0] && x <= b[3] && y >= b[1] && y <= b[4] && z >= b[2] && z <= b[5];
+  const snapMark = (m) => {
+    const first = m.path[0]?.p, last = m.path.at(-1)?.p;
+    return { m, r: m.r, depth: m.depth, len: m.path.length, fx: first?.[0], fy: first?.[1], fz: first?.[2], lx: last?.[0], ly: last?.[1], lz: last?.[2], box: markBox(m) };
+  };
+  const sameSnap = (a, b) => a && b && a.m === b.m && a.r === b.r && a.depth === b.depth && a.len === b.len && a.fx === b.fx && a.fy === b.fy && a.fz === b.fz && a.lx === b.lx && a.ly === b.ly && a.lz === b.lz;
+  const buildMarkIndex = (piece) => {
+    const base = piece.base, n = base.length / 3, [x0, y0, z0, x1, y1, z1] = piece.baseBox;
+    const G = 16, sx = G / max(x1 - x0, 1e-6), sy = G / max(y1 - y0, 1e-6), sz = G / max(z1 - z0, 1e-6);
+    const cellCount = G * G * G, cellHead = new Int32Array(cellCount + 1), cellOf = (x, y, z) => {
+      const ix = clamp(Math.floor((x - x0) * sx), 0, G - 1), iy = clamp(Math.floor((y - y0) * sy), 0, G - 1), iz = clamp(Math.floor((z - z0) * sz), 0, G - 1);
+      return (iz * G + iy) * G + ix;
+    };
+    for (let i = 0; i < n; i++) cellHead[cellOf(base[i * 3], base[i * 3 + 1], base[i * 3 + 2]) + 1]++;
+    for (let c = 0; c < cellCount; c++) cellHead[c + 1] += cellHead[c];
+    const cellVerts = new Int32Array(n), cur = cellHead.slice(0, cellCount);
+    for (let i = 0; i < n; i++) cellVerts[cur[cellOf(base[i * 3], base[i * 3 + 1], base[i * 3 + 2])]++] = i;
+    const index = piece.mesh.geometry.index?.array;
+    let triHead = null, triList = null;
+    if (index) {
+      triHead = new Int32Array(n + 1);
+      for (let t = 0; t < index.length; t += 3) { triHead[index[t] + 1]++; triHead[index[t + 1] + 1]++; triHead[index[t + 2] + 1]++; }
+      for (let i = 0; i < n; i++) triHead[i + 1] += triHead[i];
+      triList = new Int32Array(index.length); const tcur = triHead.slice(0, n);
+      for (let t = 0; t < index.length; t += 3) { triList[tcur[index[t]]++] = t; triList[tcur[index[t + 1]]++] = t; triList[tcur[index[t + 2]]++] = t; }
+    }
+    return { G, x0, y0, z0, sx, sy, sz, cellHead, cellVerts, triHead, triList, index, stamp: new Int32Array(n), epoch: 0 };
+  };
   const remark = (piece) => {
     if (piece.kind === 'mouth') { piece.shape = piece.base; piece.shapeN = piece.baseN; return; }
-    const pos = piece.shape = piece.base.slice(), nrm = piece.shapeN = piece.baseN.slice(), out = [0, 0, 0], hit = [];
-    for (const m of d.marks) for (let i = 0; i < pos.length; i += 3) {
-      out[0] = out[1] = out[2] = 0;
-      if (markShift(m, piece.base[i], piece.base[i + 1], piece.base[i + 2], out)) { const k = clear(piece.base[i], piece.base[i + 1], piece.base[i + 2]); pos[i] += out[0] * k; pos[i + 1] += out[1] * k; pos[i + 2] += out[2] * k; hit.push(i); }
+    if (!piece.shape) { piece.shape = piece.base.slice(); piece.shapeN = piece.baseN.slice(); piece.markedVerts = new Set(); piece.markSnap = []; piece.markVer = 0; }
+    const marks = d.marks, prev = piece.markSnap, mouthKey = mouthAt ? mouthAt.join(',') : '';
+    const mouthChanged = piece.markMouth !== mouthKey;
+    if (!marks.length && !prev.length) { piece.markMouth = mouthKey; return; }
+    const next = marks.map(snapMark), dirty = [];
+    if (mouthChanged) {
+      for (const s of prev) dirty.push(s.box);
+      for (const s of next) dirty.push(s.box);
+    } else {
+      const prevByRef = new Map(prev.map((s) => [s.m, s]));
+      for (const s of next) {
+        const old = prevByRef.get(s.m);
+        if (!old) dirty.push(s.box);
+        else { prevByRef.delete(s.m); if (!sameSnap(old, s)) { dirty.push(old.box); dirty.push(s.box); } }
+      }
+      for (const old of prevByRef.values()) dirty.push(old.box);
     }
-    if (!hit.length) return;
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(piece.mesh.geometry.index); g.computeVertexNormals();
-    const n = g.attributes.normal.array; for (const i of hit) { nrm[i] = n[i]; nrm[i + 1] = n[i + 1]; nrm[i + 2] = n[i + 2]; }
+    piece.markSnap = next; piece.markMouth = mouthKey;
+    if (!dirty.length) return;
+    piece.baseBox ??= extent(piece.base);
+    const localDirty = dirty.filter((b) => boxesHit(b, piece.baseBox));
+    if (!localDirty.length) return;
+    const idx = (piece.markIndex ??= buildMarkIndex(piece)), epoch = ++idx.epoch;
+    const { G, x0, y0, z0, sx, sy, sz, cellHead, cellVerts, stamp, triHead, triList, index } = idx;
+    const base = piece.base, baseN = piece.baseN, pos = piece.shape, nrm = piece.shapeN, marked = piece.markedVerts;
+    const active = next.filter((s) => boxesHit(s.box, piece.baseBox)), out = [0, 0, 0], touched = [], hit = [];
+    for (const b of localDirty) {
+      const ix0 = clamp(Math.floor((b[0] - x0) * sx), 0, G - 1), ix1 = clamp(Math.floor((b[3] - x0) * sx), 0, G - 1);
+      const iy0 = clamp(Math.floor((b[1] - y0) * sy), 0, G - 1), iy1 = clamp(Math.floor((b[4] - y0) * sy), 0, G - 1);
+      const iz0 = clamp(Math.floor((b[2] - z0) * sz), 0, G - 1), iz1 = clamp(Math.floor((b[5] - z0) * sz), 0, G - 1);
+      for (let iz = iz0; iz <= iz1; iz++) for (let iy = iy0; iy <= iy1; iy++) for (let ix = ix0; ix <= ix1; ix++) {
+        const c = (iz * G + iy) * G + ix;
+        for (let k = cellHead[c]; k < cellHead[c + 1]; k++) {
+          const v = cellVerts[k]; if (stamp[v] === epoch) continue;
+          const i = v * 3, bx = base[i], by = base[i + 1], bz = base[i + 2];
+          if (!inBox(bx, by, bz, b)) continue;
+          stamp[v] = epoch;
+          touched.push(v);
+        }
+      }
+    }
+    if (!touched.length) return;
+    let changed = false;
+    for (const v of touched) {
+      const i = v * 3, bx = base[i], by = base[i + 1], bz = base[i + 2];
+      out[0] = out[1] = out[2] = 0; let shifted = false;
+      for (const s of active) if (inBox(bx, by, bz, s.box) && markShift(s.m, bx, by, bz, out)) shifted = true;
+      const k = shifted ? clear(bx, by, bz) : 0;
+      const nx = bx + out[0] * k, ny = by + out[1] * k, nz = bz + out[2] * k;
+      if (pos[i] !== nx || pos[i + 1] !== ny || pos[i + 2] !== nz) changed = true;
+      pos[i] = nx; pos[i + 1] = ny; pos[i + 2] = nz;
+      if (shifted) { marked.add(v); hit.push(v); } else if (marked.delete(v)) { nrm[i] = baseN[i]; nrm[i + 1] = baseN[i + 1]; nrm[i + 2] = baseN[i + 2]; changed = true; }
+    }
+    if (hit.length) {
+      if (triHead) {
+        for (const v of hit) {
+          let sxn = 0, syn = 0, szn = 0;
+          for (let e = triHead[v]; e < triHead[v + 1]; e++) {
+            const t = triList[e], ia = index[t] * 3, ib = index[t + 1] * 3, ic = index[t + 2] * 3;
+            const cbx = pos[ic] - pos[ib], cby = pos[ic + 1] - pos[ib + 1], cbz = pos[ic + 2] - pos[ib + 2];
+            const abx = pos[ia] - pos[ib], aby = pos[ia + 1] - pos[ib + 1], abz = pos[ia + 2] - pos[ib + 2];
+            sxn += cby * abz - cbz * aby; syn += cbz * abx - cbx * abz; szn += cbx * aby - cby * abx;
+          }
+          const l = hypot(sxn, syn, szn) || 1, i = v * 3;
+          nrm[i] = sxn / l; nrm[i + 1] = syn / l; nrm[i + 2] = szn / l;
+        }
+      } else {
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.computeVertexNormals();
+        const n = g.attributes.normal.array; for (const v of hit) { const i = v * 3; nrm[i] = n[i]; nrm[i + 1] = n[i + 1]; nrm[i + 2] = n[i + 2]; }
+      }
+    }
+    if (changed) piece.markVer++;
   };
 
   const build = (piece) => {
@@ -804,7 +902,7 @@ export function doodle(strokes = [], { seed = 1, line = 0.055, eyes = true, gpu 
           a[i] = x; a[i + 1] = y; a[i + 2] = z + pos[i + 2] * k; b[i] = nx; b[i + 1] = ny; b[i + 2] = nz;
           if (x < box[0]) box[0] = x; if (y < box[1]) box[1] = y; if (x > box[2]) box[2] = x; if (y > box[3]) box[3] = y;
         }
-        l.mesh.userData.box = box; l.host = q.host; l.near = near; remark(l);
+        l.mesh.userData.box = box; l.host = q.host; l.near = near; l.shape = l.shapeN = l.baseBox = l.markIndex = l.markSnap = l.markMouth = l.markedVerts = null; l.markVer = 0; remark(l);
       });
     });
   };
@@ -929,9 +1027,16 @@ export function doodle(strokes = [], { seed = 1, line = 0.055, eyes = true, gpu 
   };
   // The shape at rest the shader bends from, sent again when a mark has changed it.
   const rest = (piece) => {
-    const b = piece.mesh.userData.bend; if (b.from === piece.shape) return;
+    const b = piece.mesh.userData.bend, mv = piece.markVer ?? 0; if (b.from === piece.shape && b.markVer === mv) return;
     const { clayRest, clayRestN } = piece.mesh.geometry.attributes; clayRest.array = piece.shape; clayRestN.array = piece.shapeN;
-    clayRest.needsUpdate = clayRestN.needsUpdate = true; b.from = piece.shape; b.box = extent(piece.shape);
+    clayRest.needsUpdate = clayRestN.needsUpdate = true; b.from = piece.shape; b.markVer = mv;
+    const baseBox = (b.baseBox ??= piece.baseBox ?? extent(piece.base)), box = baseBox.slice(), marked = piece.markedVerts, a = piece.shape;
+    if (marked?.size) for (const v of marked) {
+      const i = v * 3, x = a[i], y = a[i + 1], z = a[i + 2];
+      if (x < box[0]) box[0] = x; if (y < box[1]) box[1] = y; if (z < box[2]) box[2] = z;
+      if (x > box[3]) box[3] = x; if (y > box[4]) box[4] = y; if (z > box[5]) box[5] = z;
+    }
+    b.box = box;
   };
   // The same in the shader: the resting shape, sent once, and what this piece moves by.
   const gpuBend = (piece, host = piece, near = -1) => {
@@ -947,20 +1052,28 @@ export function doodle(strokes = [], { seed = 1, line = 0.055, eyes = true, gpu 
     let box = b.box; const turns = [];
     Q.set(0, 0, 0, 0);
     if (b.pulls !== null) {                                  // a body with limbs pulled out of it: each point knows which one it goes with
-      const key = d.pulls.map((p) => limb(p)).join();
-      if (b.pulls !== key || b.weights !== host.swing || b.marked !== host.shape) {
+      const key = d.pulls.map((p) => limb(p)).join(), mv = host.markVer ?? 0;
+      if (b.pulls !== key || b.weights !== host.swing) {
         // New weights go into the array already there: three.js frees the buffers of the attributes a geometry holds
         // when it is disposed, so one put in another's place would leave the old buffer on the graphics card.
-        const n = host.base.length / 3, was = g.getAttribute('clayPull'), keep = was?.count === n, at = keep ? was.array : new Float32Array(n * 4), a = host.shape;
-        const parts = d.pulls.map(() => ({ box: [Infinity, Infinity, -Infinity, -Infinity], most: [0, 0] })), still = [Infinity, Infinity, -Infinity, -Infinity];
+        const n = host.base.length / 3, was = g.getAttribute('clayPull'), keep = was?.count === n, at = keep ? was.array : new Float32Array(n * 4), a = host.base;
+        const baseParts = d.pulls.map(() => ({ box: [Infinity, Infinity, -Infinity, -Infinity], most: [0, 0] })), baseStill = [Infinity, Infinity, -Infinity, -Infinity];
         for (let i = 0; i < n; i++) {
           const k = host.from[i], s = host.stride[i], v = host.swing[i]; at.set(pack(d.pulls[k], s, v), i * 4);
-          const part = s || v ? parts[k] : null, q = part ? part.box : still, x = a[i * 3], y = a[i * 3 + 1];
+          const part = s || v ? baseParts[k] : null, q = part ? part.box : baseStill, x = a[i * 3], y = a[i * 3 + 1];
           if (x < q[0]) q[0] = x; if (y < q[1]) q[1] = y; if (x > q[2]) q[2] = x; if (y > q[3]) q[3] = y;
           if (part) { part.most[0] = max(part.most[0], s); part.most[1] = max(part.most[1], v); }
         }
         if (keep) was.needsUpdate = true; else g.setAttribute('clayPull', new THREE.BufferAttribute(at, 4));
-        Object.assign(b, { pulls: key, weights: host.swing, marked: host.shape, parts, still });
+        Object.assign(b, { pulls: key, weights: host.swing, baseParts, baseStill, pullMarkVer: -1 });
+      }
+      if (b.pullMarkVer !== mv) {
+        const parts = b.baseParts.map((p) => ({ box: p.box.slice(), most: p.most })), still = b.baseStill.slice(), marked = host.markedVerts, a = host.shape;
+        if (marked?.size) for (const v of marked) {
+          const k = host.from[v], s = host.stride[v], w = host.swing[v], q = s || w ? parts[k].box : still, x = a[v * 3], y = a[v * 3 + 1];
+          if (x < q[0]) q[0] = x; if (y < q[1]) q[1] = y; if (x > q[2]) q[2] = x; if (y > q[3]) q[3] = y;
+        }
+        b.parts = parts; b.still = still; b.pullMarkVer = mv;
       }
       if (go || P.sway) {                                    // what each limb moves, turned by itself, and the rest as it is
         let [x0, y0, x1, y1] = b.still;
