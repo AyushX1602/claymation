@@ -167,6 +167,7 @@ The front page's **Copy the code** gives you a scene file built on the same thin
 
 ```bash
 npx claymation creature.js --mp4 --size post
+npx claymation creature.js --size reel --fps 15 --mp4-fps 30   # for Reels, TikTok or Shorts: 30 fps, each pose held for two frames
 ```
 
 ## Words and logos

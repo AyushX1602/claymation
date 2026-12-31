@@ -82,11 +82,14 @@ export async function createStage(mod, { renderer, width, height, headless = fal
     return w >= meta.seconds ? 0 : w;
   };
   const render = () => { if (lens) lens.render(clock.frame); else renderer.render(scene, camera); };
-  const pose = () => { live.update?.(clock.t, clock.frame, clock); renderer.shadowMap.needsUpdate = true; };
+  // The last frame posed, or -1 before the first. A new clock already reads frame 0, so going by the clock would leave
+  // frame 0 out when a simulation starts part way in (--still 1.5), and it would not end up where the video does.
+  let posed = -1;
+  const pose = () => { posed = clock.frame; live.update?.(clock.t, clock.frame, clock); renderer.shadowMap.needsUpdate = true; };
 
   const poseAt = (seconds) => {
     const target = time(seconds);
-    if (!meta.loop) for (let f = Math.max(clock.frame + 1, 0); f < Math.round(target * clock.fps); f++) { clock.set(f / clock.fps); pose(); }
+    if (!meta.loop) for (let f = posed + 1; f < Math.round(target * clock.fps); f++) { clock.set(f / clock.fps); pose(); }
     clock.set(target); pose();
   };
 
