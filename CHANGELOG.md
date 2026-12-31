@@ -1,5 +1,43 @@
 # Changelog
 
+## 1.8.0 (2026-12-31)
+
+### Added
+- `--mp4-fps` sets the frame rate of an MP4 apart from the rate the clay is posed at. `--size reel --fps 15 --mp4-fps 30` makes a 30 fps file for Reels, TikTok or Shorts, with each pose held for two frames. By PallaviBobde (#326).
+- `--glb --shapes` (`shapes: true` in `toGLB()`) exports clay that bends its own points, like a `doodle()` or a `sea()`, as morph targets, so it moves in the file too. The file gets big, so keep the loop short. By Hritik-Kumar-dev (#322).
+- `kit.doodle(strokes, { gpu: true })` bends a creature on the graphics card, shadows included, and `d.bake()` gives you the bent shape when you want to read it. By bitboxx (#280).
+- `kit.sea({ gpu: true })` moves the waves and the foam on the graphics card, for a large sea in a live game. By bitboxx (#219).
+- Fast clay for live scenes: `fast: true` on a material, or `fastClay: true` for a whole stage. The bumps, prints and dents stay, and only the finest changes in colour and roughness go. By bitboxx (#225).
+- A `dusk` light, by Puneet-S16 (#295), and an `underwater` light, by Himanshu-0FFicial (#198, #217).
+- Clay creatures shiver, by Juste012 (#215), cheer, by rohith200589 (#232), act shy, by aaxb360-star (#259), and spin, by dharamdan01 (#302). They do it by themselves when nothing is going on, or when you ask with `life.play('cheer')`.
+- `width` on a stroke makes a line of a `doodle()` thin or fat. By StarAtNyte (#175, #185).
+- Clay letters can spell @ % and =. By ruchipotamsetti (#236).
+- More scenes to start from: a rocket, by rickyjohndeluna-sys (#177), a flower and a rain cloud, by aaxb360-star (#259), a campfire, by rohith200589 (#275), a birthday cake, by PallaviBobde (#277), a jellyfish, by rohith200589 (#283), a moon relay rover, by 42potatohead (#300), and a tall giraffe for a 9:16 clip, by PhysBY (#335).
+- `?safezone` in the stage viewer shades the parts of a 9:16 clip that TikTok, Reels and Shorts cover. By PallaviBobde (#327).
+- The skill looks at a reel's opening, middle and end before it renders the whole clip. By Saksham576 (#325).
+- [Six prompts to copy](https://github.com/fournarin/claymation/blob/main/docs/prompts.md), for a card, a README, a vertical clip, a web page, a sticker and a post. By PhysBY (#331).
+
+### Changed
+- Pointing at a `doodle()` with a `THREE.Raycaster` tries only the triangles near the ray, so it is many times faster. By Hritik-Kumar-dev (#324).
+- A `sea()` on the processor takes about half the time to pose, and `toOBJ()` is faster and needs less memory. By bitboxx (#238).
+
+### Fixed
+- `--still` of a scene with `loop: false` skipped the very first pose, so the picture could differ from the same moment in the video. By PallaviBobde (#326).
+- `toGLB()` puts the scene back as it was when an export fails part way. By bitboxx (#280).
+
+### On the site
+- Lines on the front page can be thin or fat: the Lines button above the stickers, or the keys [ and ]. By StarAtNyte (#175, #185, #222).
+- The Lines and Stickers buttons can be dragged out of the way, and stay where you put them (#222).
+- Draw one for me knows many more: a whale and a penguin (#196, #200), a butterfly and a crab (#281, #282), by AtharvVhanalkar, a snail, by Himanshu-0FFicial (#227), a turtle, by arry043 (#230, #234), a cactus, a snowman and an octopus, by aaxb360-star (#259), an owl, by Ankitkumar1141 (#274), a cat and a dog, by PhysBY (#292, #298), and a frog, by lschiaffino (#301).
+- A shared film opens in more languages: Indonesian, by flaviomartil (#100), Italian and Swedish, by Himanshu-0FFicial (#231, #297), Dutch, Vietnamese, Turkish, Hindi, Russian and Polish, by aaxb360-star (#259), and Greek and Arabic, by AyushX1602 (#278, #321). Arabic reads from right to left.
+- The front page bends its creatures on the graphics card, by bitboxx (#280), and so does the film in Keep it, by hdphuc201 (#306).
+- The front page keeps drawing when the browser blocks storage. By Dev-priyaa (#176).
+- Undo says which keys do the same, by wrvnnull (#193), the clay colours show their number keys, by Himanshu-0FFicial (#228), and the stickers show their names, by aaxb360-star (#259).
+- The playground remembers whether its console is open. By volkan-creator (#216).
+- The README in Chinese, Japanese, Korean and Spanish (#214), and in German, French and Portuguese, by aaxb360-star (#259).
+- [A lesson for ages 12 and up](https://github.com/fournarin/claymation/blob/main/docs/classroom.md) in the playground. By flaviomartil (#131, #239).
+- More on [Made by you](https://fournarin.github.io/claymation/made/) (#178, #179, #221, #260, #332).
+
 ## 1.7.0 (2026-12-29)
 
 ### Added
@@ -8,7 +46,6 @@
 - Give your agent a picture, such as a photo of your cat, and the skill now says how to make a clay one like it.
 - `match.mjs`: measures a picture on a grid in scene units and checks the clay against it, outline over outline, so that shapes come out right by numbers.
 - `kit.critter()` can sit, and takes colours for the eyes (`iris`), the stripes (`stripe`) and the hollow of the ears (`ear`). The tips of a cat's and a fox's ears lean out now.
-- Lines on the front page can be thin or fat: a slider above the clay, or the keys [ and ]. In code it is `width` on a stroke.
 - The README shows the version on npm and whether the tests pass. The site draws these pictures again whenever it is published, and every 6 hours.
 
 ## 1.6.0 (2026-12-29)
