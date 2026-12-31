@@ -8,7 +8,7 @@ const FPS = 24;
 const breathe = () => new Promise((r) => setTimeout(r, 0));
 
 // A stage of its own on a canvas of its own: it plays the scene, takes its picture and shoots it.
-export async function studio(scene, { width, height, label }) {
+export async function studio(scene, { width, height, label, safe }) {
   const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height; canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', label);
   const renderer = new THREE.WebGLRenderer({ canvas, preserveDrawingBuffer: true });
   renderer.setPixelRatio(1); renderer.setSize(width, height, false);
@@ -22,7 +22,7 @@ export async function studio(scene, { width, height, label }) {
     canvas, stage, still, pause,
     play() { pause(); let f = 0; const n = Math.round(stage.meta.seconds * stage.meta.fps); timer = setInterval(() => { if (!document.hidden) stage.shoot((f++ % n) / stage.meta.fps); }, 1000 / stage.meta.fps); },
     picture: () => { still(); return new Promise((r, no) => canvas.toBlob((b) => (b ? r(b) : no(new Error('The picture did not come out. Try again.'))), 'image/png')); },
-    film: (onProgress) => film(canvas, stage, onProgress),
+    film: (onProgress) => film(canvas, stage, onProgress, safe),
     done() { pause(); stage.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
   };
 }
@@ -45,23 +45,24 @@ async function addSound(muxer, steps, seconds, config) {
 }
 
 // Where it came from, small in a corner, and only while the loop plays for the last time.
-function credit(pen, width, height) {
+function credit(pen, width, height, safe) {
+  if (safe) { pen.save(); pen.translate(safe.left, safe.top); credit(pen, safe.size, safe.size); return pen.restore(); }      // where no button of an app covers it
   const k = width / 1080; pen.font = `700 ${26 * k}px Archivo, sans-serif`; pen.textAlign = 'right'; pen.fillStyle = '#2b2422b0'; const t = 'fournarin.github.io/claymation', w = pen.measureText(t).width;
   pen.beginPath(); pen.roundRect(width - w - 56 * k, height - 70 * k, w + 32 * k, 46 * k, 8 * k); pen.fill(); pen.fillStyle = '#fbf5ea'; pen.fillText(t, width - 40 * k, height - 38 * k);
 }
 
 // Short loops are shot more than once, so that nobody is handed a three second film.
-async function film(shown, stage, onProgress) {
+async function film(shown, stage, onProgress, safe) {
   const canvas = document.createElement('canvas'), pen = canvas.getContext('2d'), { width, height } = shown; canvas.width = width; canvas.height = height;
   const LAPS = Math.max(1, Math.round(8 / stage.meta.seconds));
   const poses = Math.round(stage.meta.seconds * stage.meta.fps), hold = FPS / stage.meta.fps, total = LAPS * poses, seconds = total / stage.meta.fps, steps = [], up = [];
   const world = (o) => { let y = 0; for (; o; o = o.parent) y += o.position.y * (o.parent?.scale.y ?? 1); return y; };
   const shootAt = (i) => {
-    stage.shoot((i % poses) / stage.meta.fps); pen.drawImage(shown, 0, 0); if (i >= total - 24) credit(pen, width, height);
+    stage.shoot((i % poses) / stage.meta.fps); pen.drawImage(shown, 0, 0); if (i >= total - 24) credit(pen, width, height, safe);
     (stage.live.cast ?? []).forEach((c, k) => { const y = c.d.group.visible ? world(c.d.group) : 0, was = up[k] ?? [y, y]; if (y < was[1] - 0.06 && y <= was[0] + 0.03) { steps.push([i / stage.meta.fps, Math.min(1, 0.45 + (was[1] - y))]); up[k] = [y, y]; } else up[k] = [Math.min(was[0], y), Math.max(was[1], y)]; });
   };
   await document.fonts?.load('900 100px Archivo').catch(() => {});
-    const config = { codec: 'avc1.640028', width, height, bitrate: 3.6e6, framerate: FPS };
+    const config = { codec: 'avc1.640028', width, height, bitrate: 3.6e6 * height / width, framerate: FPS };
     const able = typeof VideoEncoder === 'function' && (await VideoEncoder.isConfigSupported(config).catch(() => null))?.supported;
     if (able) {
       const { Muxer, ArrayBufferTarget } = await import('./vendor/mp4-muxer.js');
@@ -86,7 +87,7 @@ async function film(shown, stage, onProgress) {
       } finally { if (enc.state !== 'closed') enc.close(); }
       if (heard) await addSound(muxer, steps, seconds, voice);
       muxer.finalize();
-      return { blob: new Blob([muxer.target.buffer], { type: 'video/mp4' }), ext: 'mp4' };
+      return { blob: new Blob([muxer.target.buffer], { type: 'video/mp4' }), ext: 'mp4', sound: Boolean(heard) };
     }
     const type = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find((t) => window.MediaRecorder?.isTypeSupported(t));
     if (!type) throw new Error('This browser cannot record video. Save a picture instead.');
