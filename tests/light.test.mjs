@@ -6,12 +6,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
-import { LIGHTS } from '../skills/claymation/assets/lib/claykit.js';
+import { LIGHTS, claySet } from '../skills/claymation/assets/lib/claykit.js';
 
 const skill = path.resolve(import.meta.dirname, '..', 'skills', 'claymation');
 const { PNG } = createRequire(path.join(skill, 'package.json'))('pngjs');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'clay-light-'));
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+const THREE = createRequire(path.join(skill, 'package.json'))('three');
 const run = (...a) => execFileSync(process.execPath, [path.join(skill, 'scripts/render.mjs'), path.join(skill, 'assets/scenes/bunny.js'), '--size', '160x160', '--ss', '1', ...a], { encoding: 'utf8', stdio: 'pipe' });
 
 test('underwater uses an overhead blue-green key and restrained cool fill', () => {
@@ -79,4 +80,12 @@ export function build({ kit, scene, camera, aspect }) {
   assert.equal(burnt, 0, 'no pixel is burnt out');
   assert.ok(Math.abs(lit[0] - lit[2]) < 10, `white, not beige: ${lit}`);
   assert.ok(shade[2] - shade[0] > 15, `blue in the shade: ${shade}`);
+});
+
+test('the key lamp has a size of its own, unless the set or fast clay asks for hard shadows', () => {
+  const bias = (options, data = {}) => claySet(Object.assign(new THREE.Scene(), { userData: data }), options).key.shadow.normalBias;
+  assert.equal(bias({}), bias({ lampSize: 0.09 }));
+  assert.notEqual(bias({}), bias({ lampSize: 0 }));
+  assert.equal(bias({}, { fastClay: true }), bias({ lampSize: 0 }));
+  assert.equal(bias({ lampSize: 0.05 }, { fastClay: true }), bias({ lampSize: 0.05 }), 'a set that asks for a size gets it');
 });

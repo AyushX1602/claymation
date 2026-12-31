@@ -142,7 +142,7 @@ export interface SetOptions {
   sweep?: boolean;
   back?: number | null;
   shadowSize?: number | null;
-  /** How wide the key lamp is for its distance: 0.1 is a softbox, whose shadows are crisp at the feet and soft further off. 0 keeps one softness. */
+  /** How wide the key lamp is for its distance: 0.1 is a softbox, whose shadows are crisp at the feet and soft further off. 0 keeps one softness and draws faster. 0.09 unless you say, and 0 with `fastClay`. */
   lampSize?: number;
   pool?: number;
 }
