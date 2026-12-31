@@ -367,6 +367,15 @@ test('a gift card says every step of making the film in its own language', async
   assert.match(page, /\bel: \['Κάποιος/, 'the shared-film greeting has Greek words');
   assert.ok(GIFT.sv, 'the gift card has Swedish words');
   assert.match(page, /\bsv: \['Någon/, 'the shared-film greeting has Swedish words');
+  assert.ok(GIFT.ar, 'the gift card has Arabic words');
+  assert.match(page, /\bar: \['أحدهم/, 'the shared-film greeting has Arabic words');
+  assert.match(page, /dir\s*=\s*'rtl'/, 'the shared-film greeting sets dir="rtl" for RTL languages');
+  const keepSrc = fs.readFileSync(path.join(out, 'draw/keep.js'), 'utf8');
+  assert.match(keepSrc, /shelf\.dir\s*=\s*'rtl'/, 'the gift card sets dir="rtl" for RTL languages');
+  assert.match(keepSrc, /shelf\.removeAttribute\('dir'\)/, 'closing the gift card clears dir="rtl"');
+  const cssSrc = fs.readFileSync(path.join(out, 'draw/draw.css'), 'utf8');
+  assert.match(cssSrc, /\.say\[dir=rtl\]/, 'draw.css lays out the RTL greeting');
+  assert.match(cssSrc, /#shelf\[dir=rtl\]/, 'draw.css lays out the RTL gift card');
   for (const id of ['making', 'makingSay', 'makingCount', 'makingSlow', 'retry', 'filmState']) assert.match(page, new RegExp(`id="${id}"`), id);
 });
 

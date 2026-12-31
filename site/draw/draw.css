@@ -20,6 +20,10 @@ a { text-underline-offset: .2em; text-decoration-thickness: 2px; }
 #ink, .sketch { pointer-events: none; }
 .gift h1:lang(th) { line-height: 1.3; font-size: min(10vw, 7svh); }
 .gift h1:lang(ko), #shelfName:lang(ko) { word-break: keep-all; } #shelfName:lang(ko) { line-height: 1.1; } #shelfName:lang(th) { line-height: 1.3; }      /* Korean breaks between words, not inside one */
+.gift h1:lang(ar), #shelfName:lang(ar), #makingSay:lang(ar) { line-height: 1.28; letter-spacing: 0; font-stretch: 100%; }
+.say[dir=rtl] { left: auto; right: var(--side); max-width: calc(100% - 2 * var(--side)); }
+#shelf[dir=rtl] .cross { border-radius: 14px 0 14px 0; }
+#shelf[dir=rtl] .take .go { background: linear-gradient(-90deg, #6b1f12 var(--done, 0%), var(--ink) 0); }
 .gift .sketch, .gift .bench, .gift .places, .gift #spell, .gift #lost, .gift #recast, .gift .more, .gift .star { display: none; }
 .live #set { opacity: 1; } #set.over { cursor: grab; } #set.over:active { cursor: grabbing; }
 .sketch { position: absolute; width: calc(var(--cat) * var(--unit)); height: calc(var(--cat) * var(--unit)); left: calc(var(--catx) - var(--cat) * .5 * var(--unit)); top: calc(var(--floor) - var(--cat) * .97 * var(--unit)); overflow: visible; }
@@ -133,7 +137,7 @@ dialog { border: 0; padding: 0; background: none; color: var(--ink); width: 100%
 .cross { position: sticky; z-index: 2; top: 0; grid-column: 1 / -1; justify-self: end; width: 48px; height: 48px; margin-bottom: -48px; font-size: 30px; line-height: 1; font-weight: 500; background: var(--paper); border-radius: 0 14px 0 14px; }
 .take { padding: 30px 32px 24px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; } .take h2 { outline: none; font-size: 54px; margin-bottom: 14px; }
 .take button { min-height: 44px; font-weight: 700; font-size: 18px; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .25em; text-decoration-color: #2b242244; } .take button:hover { text-decoration-color: currentColor; }
-.take .go { background: linear-gradient(90deg, #6b1f12 var(--done, 0%), var(--ink) 0); text-decoration: none; min-width: 210px; min-height: 52px; margin-bottom: 8px; text-align: left; }
+.take .go { background: linear-gradient(90deg, #6b1f12 var(--done, 0%), var(--ink) 0); text-decoration: none; min-width: 210px; min-height: 52px; margin-bottom: 8px; text-align: start; }
 .note { margin: 6px 0 12px; font-size: 16px; min-height: 3em; color: var(--soft); overflow-wrap: anywhere; } .more { border-top: 2px solid var(--edge); padding-top: 14px; margin-bottom: 10px; } .more p { margin: 0; line-height: 1.4; font-weight: 600; } .more summary { min-height: 44px; display: list-item; line-height: 44px; font-weight: 700; cursor: pointer; } .again { min-height: 44px; font-weight: 800; text-decoration: underline; } .take .star { margin: 0 0 14px; line-height: 1.6; font-size: 15px; color: var(--soft); } .take .close { margin-top: auto; }
 
 .gift #showOthers { display: none; }
