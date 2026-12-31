@@ -6,7 +6,7 @@
 //                              [--size hd|fullhd|4k|square|post|reel|small|1280x720] [--seconds 4] [--fps 12]
 //                              [--light golden] [--nolens] [--grain 0] [--ss 2] [--frames] [--workers 4] [--stats]
 //                              [--still end] [--crop x,y,w,h] [--loopcheck] [--clear] [--fast] [--watch]
-//                              [--glb] [--obj] [--at 1.5] [--set] [--scale 0.05]
+//                              [--glb] [--shapes] [--obj] [--at 1.5] [--set] [--scale 0.05]
 //   node render.mjs --serve    [--size hd] [--fast]   (warm JSON-lines stdio renderer for rapid iterative stills)
 //   node render.mjs --version  (or -v; --help or -h prints this)
 //
@@ -30,6 +30,7 @@
 // --stats lists the pieces that cost most to sculpt and to draw, so you know which to make cheaper.
 //
 // --glb writes a binary glTF with the camera and the loop as stop-motion keyframes (or one pose with --at);
+// --shapes adds every shape of clay that bends its own points, such as a doodle or a sea (a much larger file);
 // --obj writes one pose (--at, default 0) as .obj and .mtl with the colours baked into the vertices. --set
 // includes the backdrop, --scale turns scene units into metres. See ../assets/lib/clayexport.js.
 //
@@ -69,7 +70,7 @@ if (args.includes('--version') || args.includes('-v')) {
 // --szie 4k rendered at the normal size and --sill 1 rendered a whole video; now it stops.
 const KNOWN_OPTS = ['help', 'version', 'serve', 'still', 'sheet', 'mp4', 'webp', 'gif', 'gif-width', 'width', 'out', 'size',
   'seconds', 'fps', 'light', 'nolens', 'grain', 'ss', 'frames', 'workers', 'stats', 'crop', 'loopcheck',
-  'clear', 'fast', 'watch', 'glb', 'obj', 'at', 'set', 'scale'];
+  'clear', 'fast', 'watch', 'glb', 'shapes', 'obj', 'at', 'set', 'scale'];
 const editDistance = (a, b) => {
   const row = Array.from({ length: b.length + 1 }, (_, j) => j);
   for (let i = 1; i <= a.length; i++) {
@@ -819,7 +820,7 @@ if (exporting) {
   const scale = Number(opt('scale', 1)), withSet = opt('set', false) !== false;
   const name = path.basename(out);
   if (opt('glb', false) !== false) {
-    const buf = await toGLB(stage.scene, { stage, at, set: withSet, scale, name });
+    const buf = await toGLB(stage.scene, { stage, at, shapes: opt('shapes', false) !== false, set: withSet, scale, name });
     fs.writeFileSync(`${out}.glb`, Buffer.from(buf));
     const moving = at == null && /"animations"/.test(Buffer.from(buf).subarray(20, 20 + Buffer.from(buf).readUInt32LE(12)).toString());
     console.log(`glb ${out}.glb (${(buf.byteLength / 1e6).toFixed(1)} MB, ${moving ? `${stage.meta.seconds} s of motion at ${fps} fps` : `posed at ${at ?? stage.meta.still ?? 0} s`}) in ${((Date.now() - tb) / 1000).toFixed(1)} s`);

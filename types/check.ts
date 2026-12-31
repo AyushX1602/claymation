@@ -22,7 +22,7 @@ export const scene: SceneModule = {
 export async function use(renderer: THREE.WebGLRenderer) {
   const stage = await createStage(scene, { renderer, width: 640, height: 360, overrides: { fastClay: true } });
   stage.shoot(0.5);
-  const glb: ArrayBuffer = await toGLB(stage.scene, { stage, scale: 0.05 });
+  const glb: ArrayBuffer = await toGLB(stage.scene, { stage, scale: 0.05, shapes: true });
   const { obj, mtl } = toOBJ(stage.scene, { set: false });
   const own = new THREE.Scene();
   const ocean = sea({ gpu: true, material: { fast: true } }); ocean.pose(1); own.add(ocean.mesh);
