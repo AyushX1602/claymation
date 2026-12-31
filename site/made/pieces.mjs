@@ -28,7 +28,7 @@ export const PIECES = [
     id: 'blue', title: 'A blue one, arms in the air', by: 'Mark Pesce', who: 'https://markpesce.com/', pin: 'who co-created VRML', post: true,
     what: 'Big eyes, pink cheeks and a loop on its head, waving both arms.',
     see: 'https://www.linkedin.com/feed/update/urn:li:share:7543446460483428352/', seeLabel: 'Watch it on LinkedIn', colour: 'sea',
-    embed: { url: 'https://www.linkedin.com/embed/feed/update/urn:li:share:7543446460483428352', wide: 1000, crop: [0, 292, 1000], aspect: '1', alt: 'A round blue clay creature with big eyes, pink cheeks and a loop on its head, swinging its arms' },
+    picture: { still: 'blue.jpg', clip: 'blue.mp4', moving: 'blue.webp', aspect: '1 / 1', yes: 'https://www.linkedin.com/feed/update/urn:li:activity:7543446461561159682/?dashCommentUrn=urn%3Ali%3Afsd_comment%3A%287543557626186485760%2Curn%3Ali%3Aactivity%3A7543446461561159682%29&dashReplyUrn=urn%3Ali%3Afsd_comment%3A%287544208251173781504%2Curn%3Ali%3Aactivity%3A7543446461561159682%29', alt: 'A blue clay figure with big eyes, pink cheeks and a loop on its head, doing jumping jacks on a white background' },   // used with Mark Pesce's permission (CREDITS.md)
   },
   {
     id: 'clay-loot', title: 'Clay Loot', by: 'raulonastool', who: 'https://github.com/Raulonastool',
